@@ -385,9 +385,8 @@
     el.sub.textContent = 'not reachable';
     el.noticeTitle.textContent = 'Cannot read the card';
     el.noticeText.textContent =
-      'The camera did not answer. Check that it is still on the Photo Transfer ' +
-      'screen with the Wi-Fi light on, and that this phone is joined to the ' +
-      'camera\u2019s network.';
+      'The camera did not answer. It should still be on the Photo Transfer ' +
+      'screen, and this phone on the camera\u2019s Wi-Fi.';
     el.noticeWhy.textContent = String(e && e.message || e);
     el.noticeWhy.hidden = false;
     el.notice.classList.add('error');
@@ -637,7 +636,7 @@
       if (wanted !== state.previewURL) return;
       state.loading = false;
       hudIndeterminate(false);
-      toast('No preview for this file \u2014 use JPEG');
+      toast('No preview for this file. Use JPEG.');
     }
 
     if (hadImage) {
@@ -795,7 +794,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast('Saved \u2014 share it from Downloads or Photos');
+    toast('Saved. Share it from Downloads or Photos.');
   }
 
   // --- wiring --------------------------------------------------------------
@@ -848,7 +847,7 @@
     // that cannot forward it. Saying so is kinder than letting the send fail.
     if (/^192\.168\.122\./.test(location.hostname)) {
       el.shareHint.textContent =
-        'save it to your phone first \u2014 this Wi-Fi has no internet to share over';
+        'save it to your phone first: this Wi-Fi has no internet to share over';
     }
   }
 

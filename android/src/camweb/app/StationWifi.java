@@ -268,7 +268,7 @@ final class StationWifi {
             }
             if (System.currentTimeMillis() - joinedAt > TIMEOUT_MS) {
                 polling = false;
-                listener.onFailed("Could not join " + ssid + " \u2014 check the password in "
+                listener.onFailed("Could not join " + ssid + ". Check the password in "
                         + "MENU \u2192 Wireless \u2192 Access Point Set.", false);
                 return;
             }

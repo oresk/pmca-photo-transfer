@@ -9,7 +9,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0b0d10">
+    android:background="#000000">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -27,7 +27,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Photo Transfer"
-                android:textColor="#e9edf2"
+                android:textColor="#ececec"
                 android:textSize="38px"
                 android:textStyle="bold" />
 
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="30px"
                 android:text="NETWORK"
-                android:textColor="#5f6875"
+                android:textColor="#6e6e6e"
                 android:textSize="17px" />
 
             <TextView
@@ -48,7 +48,7 @@
                 android:layout_marginTop="5px"
                 android:singleLine="true"
                 android:text="&#8212;"
-                android:textColor="#e9edf2"
+                android:textColor="#ececec"
                 android:textSize="28px"
                 android:textStyle="bold"
                 android:typeface="monospace" />
@@ -59,7 +59,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18px"
                 android:text="PASSWORD"
-                android:textColor="#5f6875"
+                android:textColor="#6e6e6e"
                 android:textSize="17px" />
 
             <TextView
@@ -70,7 +70,7 @@
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:text="&#8212;"
-                android:textColor="#e9edf2"
+                android:textColor="#ececec"
                 android:textSize="28px"
                 android:textStyle="bold"
                 android:typeface="monospace" />
@@ -101,7 +101,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6px"
                 android:text="HOTSPOT · Fn to change"
-                android:textColor="#8d95a1"
+                android:textColor="#9a9a9a"
                 android:textSize="16px" />
 
             <TextView
@@ -110,7 +110,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="MENU exits"
-                android:textColor="#5f6875"
+                android:textColor="#6e6e6e"
                 android:textSize="14px" />
 
         </LinearLayout>
@@ -141,7 +141,7 @@
                     android:ellipsize="end"
                     android:singleLine="true"
                     android:text="1 of 2 \u00b7 Scan to join the Wi-Fi"
-                    android:textColor="#e9edf2"
+                    android:textColor="#ececec"
                     android:textSize="16px"
                     android:textStyle="bold" />
 
@@ -153,7 +153,7 @@
                     android:ellipsize="end"
                     android:singleLine="true"
                     android:text="http://192.168.122.1:8080/"
-                    android:textColor="#9ee6a1"
+                    android:textColor="#b9b9b9"
                     android:textSize="13px"
                     android:typeface="monospace" />
 
@@ -180,7 +180,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:background="#0b0d10"
+        android:background="#000000"
         android:padding="18dp"
         android:visibility="gone">
 
@@ -189,7 +189,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Join which network?"
-            android:textColor="#e9edf2"
+            android:textColor="#ececec"
             android:textSize="26px"
             android:textStyle="bold" />
 
@@ -206,7 +206,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="up / down  move      centre  join      MENU  back to hotspot"
-            android:textColor="#5f6875"
+            android:textColor="#6e6e6e"
             android:textSize="16px" />
 
     </LinearLayout>
@@ -219,7 +219,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:background="#0b0d10"
+        android:background="#000000"
         android:gravity="center"
         android:padding="24dp"
         android:visibility="gone">
@@ -229,7 +229,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Change to NETWORK mode?"
-            android:textColor="#e9edf2"
+            android:textColor="#ececec"
             android:textSize="28px"
             android:textStyle="bold" />
 
@@ -239,7 +239,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:text="centre  change        Fn  keep HOTSPOT"
-            android:textColor="#8d95a1"
+            android:textColor="#9a9a9a"
             android:textSize="18px" />
 
     </LinearLayout>

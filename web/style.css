@@ -1,30 +1,30 @@
 :root {
   color-scheme: dark;
 
-  --bg: #0b0d10;
-  --bg-soft: #14171c;
-  --line: #232830;
-  --ink: #e9edf2;
-  --ink-dim: #8d95a1;
-  --ink-faint: #5f6875;
+  --bg: #000000;
+  --bg-soft: #141414;
+  --line: #2b2b2b;
+  --ink: #ececec;
+  --ink-dim: #9a9a9a;
+  --ink-faint: #6e6e6e;
   --accent: #6ea8fe;
-  --accent-ink: #06111f;
+  --accent-ink: #000000;
   --danger: #ff6b6b;
   --gold: #f5c451;
   --raw-badge: #ffd479;
   --vid-badge: #9ee6a1;
 
-  --stage: #05070a;
-  --tile-1: #16191f;
-  --tile-2: #1b1f26;
-  --tile-empty: #171b21;
-  --badge-bg: rgba(8, 10, 13, .72);
+  --stage: #000000;
+  --tile-1: #161616;
+  --tile-2: #1d1d1d;
+  --tile-empty: #171717;
+  --badge-bg: rgba(0, 0, 0, .72);
   --badge-ink: #ffffff;
-  --toast-bg: #23282f;
+  --toast-bg: #282828;
   --toast-shadow: rgba(0, 0, 0, .5);
   --tile-blur: blur(14px) brightness(.45);
-  --day-bg: rgba(11, 13, 16, .93);
-  --day-ink: #8d95a1;
+  --day-bg: rgba(0, 0, 0, .93);
+  --day-ink: #9a9a9a;
   --stage-dim: .45;
   --hud-track: rgba(255, 255, 255, .09);
   --fresh-ring: rgba(0, 0, 0, .45);
@@ -59,7 +59,7 @@
     --tile-2: #eef1f4;
     --tile-empty: #e7eaee;
     --badge-bg: rgba(255, 255, 255, .82);
-    --badge-ink: #14171c;
+    --badge-ink: #141414;
     --toast-bg: #ffffff;
     --toast-shadow: rgba(0, 0, 0, .16);
     --tile-blur: blur(16px) brightness(1.15) saturate(1.1);
@@ -130,7 +130,7 @@ html, body {
   background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
 }
 #filters button.on b { color: var(--accent-ink); opacity: .65; }
-#filters button.new.on { background: var(--gold); border-color: var(--gold); color: #14171c; }
+#filters button.new.on { background: var(--gold); border-color: var(--gold); color: #141414; }
 
 /* ---------- grid ---------- */
 #grid {

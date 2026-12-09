@@ -478,8 +478,8 @@ public class MainActivity extends Activity
         // in network mode the address is not ours to guess: blank until DHCP says
         addressKnown = false;
         pageUrl = urlFor(HOTSPOT_IP);
-        ssid.setText("\u2014");
-        password.setText("\u2014");
+        ssid.setText("\u2026");
+        password.setText("\u2026");
         qrUrl.setText(stationMode ? "" : pageUrl);
         hidePicker();
         wifiPayload = null;
@@ -507,7 +507,7 @@ public class MainActivity extends Activity
                 // instead of the page looking broken for the first few seconds.
                 status.setText("starting the camera's Wi-Fi\u2026");
                 ssid.setText(ssid0);
-                password.setText(psk0.length() == 0 ? "\u2014" : psk0);
+                password.setText(psk0.length() == 0 ? "\u2026" : psk0);
                 drawCodes(Qr.wifiPayload(ssid0, psk0));
             } else {
                 status.setText("starting the camera's Wi-Fi\u2026");
@@ -539,7 +539,7 @@ public class MainActivity extends Activity
         if (changed) {
             prefs.edit().putString("ssid", network).putString("psk", key).commit();
         }
-        reachable(HOTSPOT_IP, network, key.length() == 0 ? "\u2014" : key,
+        reachable(HOTSPOT_IP, network, key.length() == 0 ? "\u2026" : key,
                 "hotspot up, server down");
         reportLayout();
         layoutCodeBox();
@@ -559,7 +559,7 @@ public class MainActivity extends Activity
         addressKnown = true;
         pageUrl = urlFor(host);
         qrUrl.setText(pageUrl);
-        status.setText(serverStarted ? "ready \u2014 scan the codes"
+        status.setText(serverStarted ? "ready \u00b7 scan the codes"
                 : downNote + " (" + serverError + ")");
         startCaptiveDns(host);
     }
@@ -898,7 +898,10 @@ public class MainActivity extends Activity
                 readBattery();
             }
             String battery = batteryPercent >= 0 ? batteryPercent + "% \u00b7 " : "";
-            if (server != null) {
+            if (server != null && keepWifiForDev()) {
+                // how much has actually moved: useful while building, noise on
+                // a shooting day, so it only appears on a camera with the
+                // CAMWEB/KEEPWIFI marker on its card
                 footer.setText(String.format("%s%d requests \u00b7 %s sent \u00b7 MENU exits",
                         battery, server.requests(), mb(server.bytesSent())));
             } else {
