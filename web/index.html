@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0d10">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f7">
+<meta name="format-detection" content="telephone=no">
+<title>Photo Transfer</title>
+<link rel="stylesheet" href="/a/style.css">
+</head>
+<body>
+
+<header id="bar">
+  <div class="who">
+    <div class="model" id="model">camera</div>
+    <div class="sub" id="sub">connecting…</div>
+  </div>
+  <button id="group" class="icon" aria-label="Group by date" aria-pressed="true" title="Group by date">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v3M17 2v3M3.5 8.5h17M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>
+  </button>
+  <button id="refresh" class="icon" aria-label="Rescan card">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.6 6.4A8 8 0 1 0 20 12h-2a6 6 0 1 1-1.8-4.3L13 11h7V4l-2.4 2.4z"/></svg>
+  </button>
+</header>
+
+<nav id="filters" aria-label="Filter">
+  <button data-k="all" class="on">All <b></b></button>
+  <button data-k="jpg">JPEG <b></b></button>
+  <button data-k="arw">RAW <b></b></button>
+  <button data-k="video">Video <b></b></button>
+  <button data-k="new" class="new">New <b></b></button>
+</nav>
+
+<main id="grid" aria-live="polite"></main>
+
+<div id="notice" hidden>
+  <p class="big" id="notice-title">Nothing here yet</p>
+  <p id="notice-text">Take a few photos, then press rescan.</p>
+  <p id="notice-why" hidden></p>
+  <button id="notice-retry" class="primary">Rescan</button>
+</div>
+
+<section id="viewer" hidden aria-modal="true" role="dialog">
+  <div class="stage" id="stage">
+    <img id="shot" alt="">
+    <div class="hud" id="hud"><i></i></div>
+    <div class="nav left" id="prev" aria-label="Previous">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="halo" d="M15 4 7 12l8 8"/><path d="M15 4 7 12l8 8"/></svg>
+    </div>
+    <div class="nav right" id="next" aria-label="Next">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="halo" d="m9 4 8 8-8 8"/><path d="m9 4 8 8-8 8"/></svg>
+    </div>
+  </div>
+  <div class="sheet">
+    <div class="file">
+      <div class="name" id="v-name"></div>
+      <div class="facts" id="v-facts"></div>
+      <div class="exif" id="v-exif"></div>
+    </div>
+    <div class="actions">
+      <button id="share" class="primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0-12 4 4m-4-4L8 7M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>
+        <span id="share-label">Share</span>
+      </button>
+      <a id="orig" class="ghost" href="#" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>
+        <span id="orig-label">JPEG</span>
+      </a>
+      <a id="raw" class="ghost wide" href="#" download hidden>
+        <span id="raw-label">RAW</span>
+      </a>
+      <button id="close" class="ghost">Close</button>
+    </div>
+    <div class="hintline" id="share-hint" hidden>hold the photo to share it from your phone</div>
+  </div>
+</section>
+
+<div id="toast" hidden></div>
+
+<script src="/a/app.js"></script>
+</body>
+</html>

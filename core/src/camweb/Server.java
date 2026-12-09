@@ -1,0 +1,252 @@
+package camweb;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * A deliberately small HTTP/1.1 server: one response per connection
+ * ("Connection: close"), a hard cap on concurrent connections, 32 KB chunks,
+ * and an optional byte-rate cap so the simulated link can be as slow as the
+ * camera's real Wi-Fi.
+ */
+public final class Server implements Runnable {
+
+    private final Platform platform;
+    private final Router router;
+    private final int port;
+    private final Semaphore slots;
+
+    private volatile ServerSocket socket;
+    private volatile boolean running;
+    private Thread acceptThread;
+
+    private final AtomicLong requests = new AtomicLong();
+    private final AtomicLong bytesSent = new AtomicLong();
+    private final long startedAt = System.currentTimeMillis();
+
+    public Server(Platform platform, Router router, int port) {
+        this.platform = platform;
+        this.router = router;
+        this.port = port;
+        int max = platform.maxConnections();
+        this.slots = new Semaphore(max <= 0 ? 6 : max);
+    }
+
+    public int port() {
+        return socket == null ? port : socket.getLocalPort();
+    }
+
+    public long requests() {
+        return requests.get();
+    }
+
+    public long bytesSent() {
+        return bytesSent.get();
+    }
+
+    public long uptime() {
+        return System.currentTimeMillis() - startedAt;
+    }
+
+    public void start() throws IOException {
+        ServerSocket ss = new ServerSocket();
+        ss.setReuseAddress(true);
+        ss.bind(new InetSocketAddress(port));
+        this.socket = ss;
+        this.running = true;
+        // the accept loop keeps the JVM alive; connections are daemons
+        acceptThread = new Thread(this, "camweb-accept");
+        acceptThread.start();
+        platform.log("listening on port " + ss.getLocalPort()
+                + " (card " + platform.cardRoot() + ", "
+                + platform.throttleBps() / 1000 + " kB/s, "
+                + platform.latencyMs() + " ms latency)");
+    }
+
+    public void stop() {
+        running = false;
+        try {
+            if (socket != null) {
+                socket.close();
+            }
+        } catch (IOException e) {
+            // ignore
+        }
+    }
+
+    public void run() {
+        while (running) {
+            Socket s = null;
+            try {
+                s = socket.accept();
+            } catch (IOException e) {
+                if (!running) {
+                    return;
+                }
+                platform.log("accept failed: " + e);
+                continue;
+            }
+            try {
+                slots.acquire();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                close(s);
+                return;
+            }
+            Thread t = new Thread(new Connection(s), "camweb-conn");
+            t.setDaemon(true);
+            t.start();
+        }
+    }
+
+    private void close(Socket s) {
+        try {
+            if (s != null) {
+                s.close();
+            }
+        } catch (IOException e) {
+            // ignore
+        }
+    }
+
+    private final class Connection implements Runnable {
+
+        private final Socket socket;
+
+        Connection(Socket socket) {
+            this.socket = socket;
+        }
+
+        public void run() {
+            long t0 = System.currentTimeMillis();
+            String what = "-";
+            int status = 500;
+            long sent = 0;
+            try {
+                socket.setSoTimeout(15000);
+                socket.setTcpNoDelay(true);
+                InputStream in = socket.getInputStream();
+                OutputStream rawOut = socket.getOutputStream();
+                HttpRequest req;
+                try {
+                    req = HttpRequest.read(in, 16384);
+                } catch (HttpException e) {
+                    if ("empty request".equals(e.getMessage())) {
+                        // a browser preconnect: the socket is opened and dropped
+                        // without a byte. Not an error, and not worth a 500.
+                        what = "-";
+                        status = 0;
+                        return;
+                    }
+                    writeHead(rawOut, Response.error(e.status, e.getMessage()), false, null);
+                    return;
+                }
+                req.localAddress = socket.getLocalAddress().getHostAddress();
+                what = req.method + " " + req.path;
+                Response res;
+                try {
+                    res = router.route(req);
+                } catch (HttpException e) {
+                    res = Response.error(e.status, e.getMessage());
+                } catch (Exception e) {
+                    platform.log("router failed: " + e);
+                    res = Response.error(500, "internal error");
+                }
+                status = res.status;
+                if (platform.latencyMs() > 0) {
+                    sleep(platform.latencyMs());
+                }
+                boolean headOnly = "HEAD".equals(req.method);
+                writeHead(rawOut, res, headOnly, req);
+                if (!headOnly && res.status != 204) {
+                    sent = writeBody(rawOut, res);
+                }
+                rawOut.flush();
+            } catch (IOException e) {
+                // client went away (very common: the browser aborts thumbnails
+                // when you scroll past them). Worth a line, not a stack.
+                platform.log(what + " aborted: " + e.getMessage());
+            } finally {
+                requests.incrementAndGet();
+                bytesSent.addAndGet(sent);
+                long ms = System.currentTimeMillis() - t0;
+                if (status == 0) {
+                    platform.log("preconnect: client left without a request (" + ms + "ms)");
+                } else {
+                    platform.log(what + " " + status + " " + sent + "B " + ms + "ms");
+                }
+                close(socket);
+                slots.release();
+            }
+        }
+
+        private long writeBody(OutputStream out, Response res) throws IOException {
+            InputStream body = res.body();
+            byte[] buf = new byte[32 * 1024];
+            long remaining = res.length();
+            long sent = 0;
+            int bps = platform.throttleBps();
+            long start = System.currentTimeMillis();
+            try {
+                while (remaining > 0) {
+                    int want = (int) Math.min(buf.length, remaining);
+                    int n = body.read(buf, 0, want);
+                    if (n <= 0) {
+                        break;
+                    }
+                    out.write(buf, 0, n);
+                    sent += n;
+                    remaining -= n;
+                    if (bps > 0) {
+                        pace(out, sent, start, bps);
+                    }
+                }
+            } finally {
+                body.close();
+            }
+            return sent;
+        }
+
+        /** Sleep just enough that the average rate stays at or under bps. */
+        private void pace(OutputStream out, long sent, long start, int bps) throws IOException {
+            out.flush();
+            long expectedMs = sent * 1000L / bps;
+            long actualMs = System.currentTimeMillis() - start;
+            long wait = expectedMs - actualMs;
+            if (wait > 0) {
+                sleep(wait);
+            }
+        }
+
+        private void writeHead(OutputStream out, Response res, boolean headOnly, HttpRequest req)
+                throws IOException {
+            StringBuilder h = new StringBuilder(256);
+            h.append("HTTP/1.1 ").append(res.status).append(' ')
+                    .append(Response.reason(res.status)).append("\r\n");
+            h.append("Content-Type: ").append(res.contentType).append("\r\n");
+            h.append("Content-Length: ").append(res.length()).append("\r\n");
+            h.append("Connection: close\r\n");
+            h.append("Server: camweb/").append(Router.VERSION).append("\r\n");
+            for (java.util.Map.Entry<String, String> e : res.headers.entrySet()) {
+                h.append(e.getKey()).append(": ").append(e.getValue()).append("\r\n");
+            }
+            h.append("\r\n");
+            out.write(h.toString().getBytes("ISO-8859-1"));
+            out.flush();
+        }
+
+        private void sleep(long ms) {
+            try {
+                Thread.sleep(ms);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+}

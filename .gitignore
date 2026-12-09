@@ -1,0 +1,10 @@
+# build output
+out/
+dist/
+# generated cards (they contain padded 25 MB "RAWs"; regenerate with tools/make-fake-card.py)
+cards/
+# editor / os
+.idea/
+.vscode/
+*.iml
+.DS_Store

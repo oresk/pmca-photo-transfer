@@ -1,0 +1,382 @@
+# Running it on the camera
+
+Target: ILCE-6000 (α6000), firmware 3.21 — but nothing here is model specific.
+Any body with `MENU → Application` should take it (the whole PlayMemories
+generation: a5000/a5100/a6000/a6300/a6500, a7/a7 II/a7R/a7R II/a7S II, RX100 III–V,
+RX10 II/III, NEX-5R/5T/6, HX60/90, …).
+
+**It runs on a real α6000.** Wi-Fi Direct comes up, the phone joins by scanning
+the code, and the page serves a real 260-file RAW+JPEG card. What that first
+session on the body taught us is in [What the camera actually said](#what-the-camera-actually-said),
+and the checklist below is what to re-check after every change.
+
+## Install
+
+1. `tools/build-apk.sh` → `dist/camweb.apk`
+2. On the camera: `MENU → Setup → USB Connection → Mass Storage`, then plug in.
+3. On the computer, [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE):
+   * GUI: `pmca-gui.exe` → *Install app* → *Select an apk* → `dist/camweb.apk` → *Install selected app*
+   * CLI: `pmca-console install -f dist/camweb.apk`
+4. The camera flickers and switches modes on its own for about a minute. Go by
+   the computer's `Task completed successfully`, not by the camera's screen.
+5. Unplug, power-cycle, then `MENU → Application → Application List → Photo Transfer`.
+
+The APK is signed with `~/.keys/camweb.keystore`, generated on first build.
+**Keep it**: an install signed with another key cannot replace this one — the app
+would have to be removed first.
+
+## What it does when opened
+
+1. keeps the screen on, tells the camera framework it is in front
+   (`com.android.server.DAConnectionManagerService.AppInfoReceive`)
+2. asks for auto-power-off to stay off (`…DAConnectionManagerService.apo`,
+   `apo_info=APO/NO`)
+3. starts the HTTP server on 8080
+4. brings up whichever network mode it is in (see below)
+5. draws the codes: **1 · JOIN** (`WIFI:T:WPA;S:…;P:…;;`) and **2 · OPEN**
+   (`http://<address>:8080/`)
+
+Leaving the app (`MENU`, trash/back, or the camera's playback button) reverses
+all of it: server down, radio down, auto-power-off back on, screen keep-alive
+cleared.
+
+### Keys — as measured on an ILCE-6000
+
+These are read off `CAMWEB/LOG.TXT`, not from documentation: everything except
+the four-way, centre and MENU arrives with **keyCode 0**, so the scan code is the
+only thing worth switching on.
+
+| control | keyCode | scan | does |
+|---|---|---|---|
+| **MENU** | 82 | 514 | leave (stops the server, lowers the radio, restores auto-power-off) |
+| trash | 0 | 595 | leave |
+| **centre** | 23 | 232 | answer the mode question, retry a network search that found nothing, or choose in the network list |
+| **wheel** | 0 | **528 / 529** | show the other QR code |
+| **Fn** | 0 | 520 | ask to switch `hotspot ⇄ network` — centre confirms, Fn again cancels |
+| four-way | 21 / 22 | 105 / 106 | show the other QR code |
+| playback | 0 | 207 | swallowed (serving continues) |
+| shutter | 0 | 516 / 518 | ignored |
+
+The α6000's wheel is **528/529**, not the 522/523 that other bodies in the same
+family report — which is exactly why guessing the mapping is a bad idea. Any key
+that is not in the table still steps to the other code, and the footer prints
+`key <code> scan <code>` for the last press, so a new body can be mapped by
+pressing things and reading the screen.
+
+### Captive portal ("sign in to network")
+
+Joining the camera's hotspot can behave like joining a hotel network: the phone
+opens *our* page instead of complaining about the internet.
+
+Two halves, and they are in different states:
+
+| half | what it does | state |
+|---|---|---|
+| HTTP | any request whose `Host` is a *name* (a connectivity check, or a page the user hoped to load) gets `302` to the gallery; requests to our IP are untouched | **works**, verified with `curl -H "Host: connectivitycheck.gstatic.com"` |
+| DNS | every name resolves to the camera, so the phone's probe actually reaches us | **works where port 53 can be bound** — verified end to end with `dig @127.0.0.1 -p 5354 anything.example` → `192.168.122.1` |
+
+The open question is only the port: an ordinary Android app cannot bind below
+1024, so on the body it will most likely log
+`captive dns: not available on port 53 (java.net.BindException: Permission denied)`
+and the feature stays off, which costs nothing but a log line.
+
+### Choosing a network (network mode)
+
+The choice is made from what is actually in the air, not from a list of
+everything the camera remembers:
+
+| known networks visible | what happens |
+|---|---|
+| exactly one | joins it, no question |
+| more than one | a list on the LCD: up/down to move, **centre** to join, **MENU** to give up and go back to hotspot |
+| none | says so, and names what *is* around |
+
+"Known" is `getConfiguredNetworks()` intersected with `getScanResults()`, logged
+as `known and visible: wifi(-42)`. Only once a network is confirmed present is it
+joined with `enableNetwork(id, true)` — the `true` disables the others, which is
+safe then and was the bug the first time round: the camera had three saved
+networks all at priority 0, the first one (`Fancy`) was out of range, and the
+supplicant was left with nothing.
+
+### What survives a restart
+
+Two things are remembered in the app's own preferences (not on the card):
+
+* **the mode** — the app reopens in `hotspot` or `network`, whichever you left it in;
+* **the hotspot's name and key**.
+
+That second one is worth explaining: the camera's Direct network is **not**
+generated per session — the SSID and pre-shared key live in the camera's settings,
+and the group-owner address is always `192.168.122.1`. So on the second run both
+QR codes are drawn *before the radio starts*, and the status line says
+`starting the camera's Wi-Fi… (as last time)`. When the group comes up the values
+are compared and only redrawn if they differ. Encoding a 33×33 code takes
+microseconds; the delay that made the first paint look broken was the wait for
+Sony's Direct broadcast, not the QR.
+
+In `network` mode the address is not known until DHCP, so the code says
+`waiting for an address` and appears as soon as there is one.
+
+### Modes
+
+| mode | what it does | which code is drawn |
+|---|---|---|
+| **hotspot** (default) | Sony's Wi-Fi Direct group owner, as the camera's own smartphone features do it: `setDirectEnabled(true)` → `startGo(last configuration)` → SSID and key come out of the group-created broadcast, address always `192.168.122.1` | both |
+| **network** | no Direct at all: Wi-Fi station, joining whatever network the camera's `MENU → Wireless → Access Point Set.` already stores, then reporting the DHCP address it got | only **2 · OPEN** (there is no network to join) |
+
+`Fn` asks before it switches: the panel shows *"Change to NETWORK mode?"* with
+`centre  change        Fn  keep HOTSPOT`. Nothing moves until the centre key
+answers, because a mis-press while shooting would otherwise take the camera off
+the network for a minute. In network mode a search that found nothing says so and
+adds *"— centre to try again"*, which re-runs the whole search without leaving
+the app. The last key press (key code and scan code) is shown in the footer, so
+the mapping can be found on any body without guesswork.
+
+Logs go to `CAMWEB/LOG.TXT` on the card (8.3 name, because the card's FUSE layer
+takes nothing longer). It is readable over USB Mass Storage without any tools.
+
+## What the camera actually said
+
+First session, real card, firmware 3.21 — from `CAMWEB/LOG.TXT`:
+
+```
+listening on port 8080 (card /mnt/sdcard, 0 kB/s, 0 ms latency)
+GET /api/info  200   161B  9048ms      <- the card walk, twice in parallel
+GET /api/files 200 21223B  9623ms
+GET /api/thumb 200 13373B   931ms      <- one second for a 13 KB thumbnail
+GET /api/thumb 404    24B   208ms      <- real JPEGs my parser could not read
+```
+
+Four real bugs came out of that, all fixed:
+
+| symptom | cause |
+|---|---|
+| `Cannot read the card` on the first load, thumbnails on the second | the walk took ~9 s, the page gave up at 8 s. The page now retries three times with backoff, allows 15/25 s, and the page's Rescan is what forces a fresh walk |
+| thumbnails missing for real JPEGs | `findExif` required a start-of-frame marker within the first 4 KB, but Sony's Exif block is **~50 KB**, so the frame header is at ~52 KB and every real JPEG was rejected. Only the SOI marker is checked now |
+| the walk cost 9 s | the listing opened **every** file to read its Exif orientation. Orientation now travels inside the preview/thumbnail as a 34-byte Exif APP1 segment, and the browser rotates it |
+| ~1 s per thumbnail | the TIFF reader did four opens and a dozen seeks through the FUSE layer. It now does one open, one 256 KB read, and works from memory |
+
+After the rewrite, measured on the body:
+
+```
+card walk: 260 files in 384ms          (was 9.6 s)
+GET /api/thumb 200 6253B 266-631ms     (was ~931ms, then halved by a 64 KB window)
+GET /api/preview 200 10059776B 6718ms  -> ~1.5 MB/s for a 10 MB JPEG
+nfc: no adapter — the chip is not exposed to apps on this body
+```
+
+So: the walk was 25× too slow and is fixed; the thumbnails are still the slowest
+thing in the system (each one opens the file and reads a 64 KB header window
+through the FUSE layer), and that is where the next optimisation goes if the grid
+still feels slow.
+
+### NFC
+
+Answered by the device itself rather than by guesswork: **`nfc: no adapter`**. The
+α6000's NFC is Sony's own static tag, handled outside the Android subsystem, so an
+app cannot rewrite it to point at this page. The QR code is the equivalent, and
+it works on every phone rather than only the ones Sony's app supports.
+
+## The checklist
+
+Run these in order; each one tells you which layer broke.
+
+| # | check | if it fails |
+|---|---|---|
+| 1 | app appears in `Application List` and opens without crashing | install again; check `CAMWEB/LOG.TXT` exists |
+| 2 | status line goes from *starting…* to *ready — join this network* | the Direct broadcast never arrived. `LOG.TXT` will say `hotspot: …`. Try `MENU → Wireless → Airplane Mode → Off`, and `Wi-Fi → Single connection` |
+| 3 | the LCD shows a network name and a password | `startGo` found no configuration, or `getPreSharedKey` returned null |
+| 4 | the QR code appears and the phone camera offers to join | compare with `/__dev/qr?ssid=…&pass=…` on the host, which is verified to decode |
+| 5 | the phone gets an IP on `192.168.122.1` and the page loads | `adb logcat -s camweb` (below); also try `curl` from a laptop joined to the same network |
+| 6 | the grid fills with thumbnails | if the page loads but the grid is empty, the card walk is the problem: `CARDWEB/LOG.TXT` plus the `count` in `/api/info` |
+| 7 | tapping a photo shows a preview, Share opens the share sheet | preview extraction on real Sony files — see below |
+| 8 | *Original* downloads the RAW | `Range` handling; a 25 MB file should take ~25 s at the camera's speed |
+| 9 | the camera does not sleep mid-transfer | the `APO/NO` broadcast; if it sleeps, the intent action or the extra name is wrong on this body |
+| 9b | `Fn` / wheel switches to **network** mode and the camera joins the house Wi-Fi, showing its DHCP address | no stored network: set one with `MENU → Wireless → Access Point Set.` first. The log line `joined <ssid> as <ip> (gateway <gw>)` says what happened |
+| 10 | leaving the app restores Wi-Fi, auto-power-off and the screen | same as 2 and 9, in reverse |
+
+### The thumbnail is padded, not cropped
+
+Sony prints the picture into a **fixed 4:3 thumbnail frame** instead of resizing
+it: a 3:2 shot in the 160×120 IFD1 thumbnail gets 7 rows of pure black at the
+top and at the bottom, a 16:9 shot would get 15, a 4:3 shot none. On a portrait
+shot the Exif rotation turns those rows into columns, which is why the bars show
+up along the **long** sides of the frame.
+
+```bash
+exiftool -b -ThumbnailImage cards/real/DCIM/100MSDCF/DSC06394.JPG > /tmp/t.jpg
+identify /tmp/t.jpg                       # 160x120, although the picture is 3:2
+python3 -c "from PIL import Image; g=Image.open('/tmp/t.jpg').convert('L'); \
+  print([round(sum(g.getpixel((x,y)) for x in range(160))/160) for y in range(8)])"
+# [2, 2, 1, 1, 2, 2, 2, 79]  <- seven black rows, then the picture
+```
+
+Nothing on the camera side needs to change: the server serves the IFD1 bytes
+untouched, and the page measures the bars once per thumbnail (one 160×120 canvas
+read), snaps the remaining shape to 3:2 / 4:3 / 16:9 within 2%, and shapes the
+tile to that with `object-fit: cover`. A shape it cannot confirm falls back to
+what the rest of the card measured.
+
+### Real Sony files
+
+The preview extractor was built against the documented `α6000` layout — the
+1616×1080 preview in IFD0, the 160×120 thumbnail in IFD1 — and tested against
+synthetic files in both variants (IFD0 and SubIFD). Real files may differ in
+ways that matter:
+
+```bash
+# on the card, from a computer, before you debug on the camera:
+exiftool -PreviewImageSize -ThumbnailImageSize DCIM/100MSDCF/DSC01234.ARW
+exiftool -b -ThumbnailImage cards/…/DSC01234.ARW > t.jpg     # should be ~160×120
+exiftool -b -PreviewImage  cards/…/DSC01234.ARW > p.jpg      # should be ~1616×1080
+```
+
+If `exiftool` finds them but the app does not, add the file to a `cards/` folder
+and run `tools/run-host.sh --check` — it prints exactly what `Preview` extracted,
+and dumps the bytes it read. That is the whole debugging loop, on the computer.
+
+### How many connections the server should hold
+
+`AppPlatform.maxConnections()` caps how many requests run at once; the rest
+queue. A thumbnail is almost entirely *waiting* - open through FUSE, seek ~52 KB
+in, read 256 KB, slice out the JPEG - so overlapping them uses the card better.
+Measured on the real body with `tools/measure-thumbs.sh`, 130 thumbnails:
+
+| slots | 130 thumbs, 32 in flight |
+|---|---|
+| 6 (original) | 11.0 s |
+| 12 (now) | 9.1 s · 9.4 s · 9.1 s |
+| 48 | 8.0 s |
+| 64 | 7.9 s · 8.1 s |
+| 96 | 6.4 s |
+
+Repeat runs of one setting vary by about ±4%. **12 is the value in the build**:
+a phone browser opens at most 6 connections per host, so a single phone cannot
+use more than that anyway, and the larger numbers only pay off with two or three
+devices pulling at once. The floor is the card, not the constant: about
+20 thumbnails a second, i.e. 6-7 s for a full 130-shot grid.
+
+The bigger lever, if the grid ever feels slow again, is to stop asking 130 times:
+a thumbnail is ~7 KB, so a 300-entry RAM cache would cost about 2 MB and make
+every repeat view instant. Note also that thumbnails already carry
+`Cache-Control: max-age=300`, which is why a second page load in the same browser
+reads `0 ms` per thumbnail - measure with a cache-busting URL or you will be
+timing the browser, not the camera.
+
+### Development without reinstalling over USB
+
+Install [OpenMemories: Tweak](https://github.com/ma1co/OpenMemories-Tweak) once
+(it also removes the 30-minute recording limit). It can enable the **adb daemon**;
+with the camera joined to your home Wi-Fi:
+
+```bash
+adb connect 192.168.x.y:5555
+adb install -r dist/camweb.apk
+adb logcat -s camweb
+```
+
+That turns a two-minute USB install cycle into a few seconds — but not for the
+first install, and not for changes to the Wi-Fi Direct code itself.
+
+#### Leaving the app turns the Wi-Fi off, which cuts the adb link
+
+Correct in use, annoying while developing: `onPause` lowers the radio, so the
+moment you press MENU the camera disappears from the network and the next install
+has no channel. Put a file on the card to keep it up:
+
+```bash
+adb shell "echo on > /mnt/sdcard/CAMWEB/KEEPWIFI"   # keep Wi-Fi on exit
+adb shell "rm /mnt/sdcard/CAMWEB/KEEPWIFI"          # back to normal
+```
+
+The log then says `pause: keeping Wi-Fi on for development (CAMWEB/KEEPWIFI)`
+instead of `pause: stopping radio then server`.
+
+#### `am start` works only from some foreground apps
+
+On this body `adb shell am start -n camweb.app/.MainActivity` is refused with
+*"current activity is being kept for the user"* when our app **or the Sony
+launcher** holds the foreground, but it **succeeds** when a third-party app is in
+front — and starting *another* app is always allowed, even while ours is resumed.
+That closes the loop, because installing needs our app out of the foreground:
+
+```bash
+tools/camera-deploy.sh          # build first: it installs dist/camweb.apk
+tools/camera-deploy.sh --no-install
+```
+
+The script starts OpenMemories Tweak (which pauses our app and, with
+`CAMWEB/KEEPWIFI`, leaves the Wi-Fi up), installs, starts our app again, and saves
+`/tmp/lcd.png` plus `/tmp/lcd-glass.png` — the same screenshot stretched 1.338x so
+it matches the 66 x 37 mm panel instead of the 4:3 framebuffer. Nothing to press.
+
+## Known unknowns
+
+* **`DirectManager` getter names.** `setDirectEnabled`, `getConfigurations`,
+  `startGo(int)`, and `DirectConfiguration.getSsid/getPreSharedKey/getNetworkId`
+  come from PMCADemo's working code. If a body names them differently, the
+  reflection throws and the LCD says so; the fix is one string each.
+* **Auto-power-off.** The intent action and `apo_info` values are the ones
+  PMCADemo uses. There may be a second mechanism on some bodies
+  (`Recipe Lab` renews a broadcast every minute), so if the camera still sleeps
+  after ~60 s, that is the next thing to add.
+* **The LCD layout.** Designed for a 640×480-ish landscape screen at 14 dp
+  padding. It may need the QR shrunk to 180 dp or the text sizes dropped by a
+  point on the real panel.
+* **Card access.** `Environment.getExternalStorageDirectory()` on these bodies is
+  the card through Sony's FUSE layer, which takes **DOS 8.3 names only** and is
+  slower than a raw filesystem. The walk is cached for 5 s for that reason.
+* **Battery.** Wi-Fi plus a lit screen is the expensive combination. Expect a
+  handful of percent per ten minutes of browsing.
+
+## Uninstall
+
+`MENU → Application → Application Management → Manage and Remove → Photo Transfer`.
+Nothing on the card is touched, and no camera setting is changed — this app only
+writes `CAMWEB/LOG.TXT`.
+
+## Gotchas found on the real body
+
+* **The panel is 640×480.** Two independent sources agree: 921,600 dots is
+  exactly 640×480×3 (RGB), and [A6000-DOOM](https://github.com/EfelerGibi/A6000-DOOM)
+  draws "onto the camera's 640×480 panel with a 40 px letterbox". The *window* is
+  a different matter — the status bar and any system chrome reduce it — so the
+  layout now divides the width by weight (3:2) instead of assuming dp→px, the QR
+  keeps itself square with `adjustViewBounds`, and the theme is
+  `Theme.NoTitleBar.Fullscreen` to claim the whole panel. The app also writes the
+  measured screen size, density and font scale to the log on every start
+  (`layout: screen … density …`), so the next surprise is a number, not a guess.
+* **Android draws its own title bar above the app**, showing the activity label
+  — a second "Photo Transfer" over a 480 px panel. `android:theme="@android:style/Theme.NoTitleBar"`
+  on the `<application>` removes it and gives the QR back ~30 px. The label
+  still has to be `@string/app_name` for the Application List (below), and
+  `Theme.NoTitleBar.Fullscreen` would also hide the status bar if wanted.
+* **`pmca-console install` works in either USB mode.** The camera reports
+  `054c:07c4` in Mass Storage and `054c:06a8` in MTP; the installer picks the
+  matching driver (`libusb-MSC` or `libusb-MTP`) by itself, so the menu setting
+  matters less than the guides suggest — what matters is that the card is in and
+  the camera is awake.
+* **The Application List took the label from `resources.arsc`, not from the
+  manifest.** With `android:label="Photo Transfer"` written literally in the
+  manifest, the camera listed the app as `camweb.app.mainactivity`. The string
+  has to live in `res/values/strings.xml` and be referenced as
+  `@string/app_name` — same for the icon, which is now declared on the activity
+  as well as the application.
+* **Several remembered Wi-Fi networks**: Android joins whichever it ranks
+  highest. To choose, use the camera's own `MENU → Wireless → Access Point Set.`
+  — the app joins whatever that produces and reports it. (A picker on the LCD was
+  considered and dropped: it needs the key mapping, and the camera menu already
+  does it.)
+* **NFC** is Sony's own static tag on this generation; the app probes
+  `NfcAdapter.getDefaultAdapter()` at start-up and writes the verdict to
+  `CAMWEB/LOG.TXT` (`nfc: no adapter` / `adapter present, enabled=…`).
+
+## Risks, honestly
+
+Installing apps the way Sony's closed store used to is well trodden on this
+generation (OpenMemories has been doing it since 2016) and nothing is flashed:
+the firmware is untouched, and the app is removed from the menu like any other.
+It is still official-adjacent software doing unofficial things. If you are not
+comfortable with that, the wired alternative — `USB Connection → MTP` plus a
+micro-USB-to-USB-C cable into the Fairphone's Files app — needs no software at
+all, and is 10–20× faster.

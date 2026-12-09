@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The camera's LCD: 640x480, no touch, driven by the wheel, the four-way,
+     centre and MENU.
+
+     Left: what to join and what to open, big enough to read across a room.
+     Right: one code at a time, as large as the panel allows — two of them do
+     not fit, and a code you have to squint at is a code you type by hand.
+     The network picker covers the whole panel, because SSIDs are long. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0b0d10">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:padding="16px">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="9"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Photo Transfer"
+                android:textColor="#e9edf2"
+                android:textSize="38px"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/netlabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30px"
+                android:text="NETWORK"
+                android:textColor="#5f6875"
+                android:textSize="17px" />
+
+            <TextView
+                android:id="@+id/ssid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:layout_marginTop="5px"
+                android:singleLine="true"
+                android:text="&#8212;"
+                android:textColor="#e9edf2"
+                android:textSize="28px"
+                android:textStyle="bold"
+                android:typeface="monospace" />
+
+            <TextView
+                android:id="@+id/passlabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18px"
+                android:text="PASSWORD"
+                android:textColor="#5f6875"
+                android:textSize="17px" />
+
+            <TextView
+                android:id="@+id/password"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5px"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="&#8212;"
+                android:textColor="#e9edf2"
+                android:textSize="28px"
+                android:textStyle="bold"
+                android:typeface="monospace" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- what the app is doing right now: two or three lines of room,
+                 because "on Wi-Fi, server down (…)" is not a one-liner -->
+            <TextView
+                android:id="@+id/status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10px"
+                android:maxLines="4"
+                android:lineSpacingExtra="2px"
+                android:text="starting&#8230;"
+                android:textColor="#6ea8fe"
+                android:textSize="18px" />
+
+            <!-- which mode, quiet and near the bottom: it is obvious that it
+                 changes, and the panel space belongs to the address -->
+            <TextView
+                android:id="@+id/mode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6px"
+                android:text="HOTSPOT · Fn to change"
+                android:textColor="#8d95a1"
+                android:textSize="16px" />
+
+            <TextView
+                android:id="@+id/footer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="MENU exits"
+                android:textColor="#5f6875"
+                android:textSize="14px" />
+
+        </LinearLayout>
+
+        <!-- weight, not dp: the panel's real width and density are not knowable
+             from here, so the two columns divide whatever there is -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="10"
+            android:layout_marginLeft="10px"
+            android:orientation="vertical"
+            android:gravity="center_vertical">
+
+            <!-- the address sits on the same line as the label, hard right:
+                 it belongs to the code below it, and only the page code has one -->
+            <LinearLayout
+                android:id="@+id/qr_head"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/qr_label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="1 of 2 \u00b7 Scan to join the Wi-Fi"
+                    android:textColor="#e9edf2"
+                    android:textSize="16px"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/qr_url"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="8px"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="http://192.168.122.1:8080/"
+                    android:textColor="#9ee6a1"
+                    android:textSize="13px"
+                    android:typeface="monospace" />
+
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/qr"
+                android:layout_width="match_parent"
+                android:layout_height="420px"
+                android:layout_marginBottom="6px"
+                android:layout_marginTop="6px"
+                android:layout_gravity="center_horizontal"
+                android:adjustViewBounds="false"
+                android:scaleType="fitXY"
+                android:contentDescription="Scan this code" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Only shown when more than one known network is in the air -->
+    <LinearLayout
+        android:id="@+id/picker"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="#0b0d10"
+        android:padding="18dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/picker_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Join which network?"
+            android:textColor="#e9edf2"
+            android:textSize="26px"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/picker_items"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/picker_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="up / down  move      centre  join      MENU  back to hotspot"
+            android:textColor="#5f6875"
+            android:textSize="16px" />
+
+    </LinearLayout>
+
+
+    <!-- Fn asks before it switches: a mis-press while shooting should not take
+         the camera off the network for a minute -->
+    <LinearLayout
+        android:id="@+id/confirm"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="#0b0d10"
+        android:gravity="center"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/confirm_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Change to NETWORK mode?"
+            android:textColor="#e9edf2"
+            android:textSize="28px"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/confirm_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="centre  change        Fn  keep HOTSPOT"
+            android:textColor="#8d95a1"
+            android:textSize="18px" />
+
+    </LinearLayout>
+
+</FrameLayout>

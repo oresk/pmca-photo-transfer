@@ -1,0 +1,67 @@
+package camweb.app;
+
+import camweb.HttpRequest;
+import camweb.Response;
+import camweb.Router;
+
+/**
+ * Dev-only routes on the camera's own server, so the LCD can be driven from a
+ * laptop while the app is on the panel. Only answers when CAMWEB/KEEPWIFI exists
+ * on the card — the same file that keeps the Wi-Fi up while developing — so a
+ * camera that is being used to take pictures never exposes it.
+ *
+ *   GET /__dev/state            where the panel is right now
+ *   GET /__dev/mode?value=...   hotspot | network | ask-mode | ask-exit
+ *   GET /__dev/press?key=...    fn | centre | up | down | menu
+ */
+final class DevKeys implements Router.Extra {
+
+    private final MainActivity app;
+
+    DevKeys(MainActivity app) {
+        this.app = app;
+    }
+
+    public Response route(HttpRequest req) {
+        String path = req.path;
+        if (!app.devMode()) {
+            return null;            // not a dev camera: let the router say 404
+        }
+        if (path.equals("/__dev/state")) {
+            return Response.json(app.devState());
+        }
+        if (path.equals("/__dev/wifi")) {
+            return Response.json(app.devWifi());
+        }
+        if (path.equals("/__dev/mode")) {
+            final String value = req.query("value");
+            final int revert = (int) req.queryLong("revert", 0);
+            app.post(new Runnable() {
+                public void run() {
+                    app.devMode(value, revert);
+                }
+            });
+            return Response.json("{\"mode\":\"" + (value == null ? "" : value)
+                    + "\",\"revert\":" + revert + "}");
+        }
+        if (path.equals("/__dev/status")) {
+            final String text = req.query("text");
+            app.post(new Runnable() {
+                public void run() {
+                    app.devStatus(text);
+                }
+            });
+            return Response.json("{\"status\":\"" + (text == null ? "" : text) + "\"}");
+        }
+        if (path.equals("/__dev/press")) {
+            final String key = req.query("key");
+            app.post(new Runnable() {
+                public void run() {
+                    app.devPress(key);
+                }
+            });
+            return Response.json("{\"pressed\":\"" + (key == null ? "" : key) + "\"}");
+        }
+        return null;
+    }
+}

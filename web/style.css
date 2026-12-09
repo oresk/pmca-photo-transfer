@@ -1,0 +1,329 @@
+:root {
+  color-scheme: dark;
+
+  --bg: #0b0d10;
+  --bg-soft: #14171c;
+  --line: #232830;
+  --ink: #e9edf2;
+  --ink-dim: #8d95a1;
+  --ink-faint: #5f6875;
+  --accent: #6ea8fe;
+  --accent-ink: #06111f;
+  --danger: #ff6b6b;
+  --gold: #f5c451;
+  --raw-badge: #ffd479;
+  --vid-badge: #9ee6a1;
+
+  --stage: #05070a;
+  --tile-1: #16191f;
+  --tile-2: #1b1f26;
+  --tile-empty: #171b21;
+  --badge-bg: rgba(8, 10, 13, .72);
+  --badge-ink: #ffffff;
+  --toast-bg: #23282f;
+  --toast-shadow: rgba(0, 0, 0, .5);
+  --tile-blur: blur(14px) brightness(.45);
+  --day-bg: rgba(11, 13, 16, .93);
+  --day-ink: #8d95a1;
+  --stage-dim: .45;
+  --hud-track: rgba(255, 255, 255, .09);
+  --fresh-ring: rgba(0, 0, 0, .45);
+
+  --radius: 12px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+
+/* Light theme: same variables, so nothing else in the file has to know about it.
+   `color-scheme` also makes the browser draw scrollbars and form controls to
+   match, which is most of the battle on desktop. */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --bg: #eceff3;
+    --bg-soft: #ffffff;
+    --line: #c4cbd6;
+    --ink: #101317;
+    --ink-dim: #4d5665;
+    --ink-faint: #78828f;
+    --accent: #1f6feb;
+    --accent-ink: #ffffff;
+    --danger: #c62828;
+    --gold: #c9821a;
+    --raw-badge: #8a5a00;
+    --vid-badge: #1c6b2a;
+
+    --stage: #e6e9ee;
+    --tile-1: #e7eaee;
+    --tile-2: #eef1f4;
+    --tile-empty: #e7eaee;
+    --badge-bg: rgba(255, 255, 255, .82);
+    --badge-ink: #14171c;
+    --toast-bg: #ffffff;
+    --toast-shadow: rgba(0, 0, 0, .16);
+    --tile-blur: blur(16px) brightness(1.15) saturate(1.1);
+    --day-bg: rgba(236, 239, 243, .95);
+    --btn-shadow: 0 1px 2px rgba(16, 19, 23, .10);
+    --day-ink: #5c6675;
+    --stage-dim: .75;
+    --hud-track: rgba(0, 0, 0, .12);
+    --fresh-ring: rgba(255, 255, 255, .8);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+/* #viewer sets display:flex, which would otherwise beat the UA rule for the
+   hidden attribute (that is how the viewer used to show up over an empty page) */
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  overscroll-behavior-y: none;
+}
+
+/* ---------- header ---------- */
+#bar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 12px;
+  padding: calc(10px + var(--safe-t)) 14px 10px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+#bar .who { flex: 1; min-width: 0; }
+#bar .model { font-weight: 650; font-size: 16px; letter-spacing: .2px; }
+#bar .sub { color: var(--ink-dim); font-size: 12.5px; margin-top: 1px; }
+.icon {
+  border: 1px solid var(--line); background: var(--bg-soft); color: var(--ink);
+  box-shadow: var(--btn-shadow, none);
+  width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+}
+.icon svg { width: 19px; height: 19px; fill: currentColor; }
+.icon:active { transform: scale(.94); }
+.icon.busy svg { animation: spin .9s linear infinite; }
+/* the calendar button is a toggle: filled when grouping is on */
+#group svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#group.on { color: var(--accent); border-color: var(--accent); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- filters ---------- */
+#filters {
+  display: flex; gap: 7px; padding: 10px 14px 4px;
+  overflow-x: auto; scrollbar-width: none;
+  position: sticky; top: var(--bar-h, 59px); z-index: 15;
+  background: var(--bg);
+}
+#filters::-webkit-scrollbar { display: none; }
+#filters button {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--bg-soft);
+  box-shadow: var(--btn-shadow, none);
+  color: var(--ink-dim); border-radius: 999px; padding: 7px 13px; font-size: 13px;
+  font-weight: 550; display: flex; gap: 6px; align-items: center;
+}
+#filters button b { font-weight: 500; color: var(--ink-dim); font-size: 11.5px; opacity: .8; }
+#filters button.on {
+  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+}
+#filters button.on b { color: var(--accent-ink); opacity: .65; }
+#filters button.new.on { background: var(--gold); border-color: var(--gold); color: #14171c; }
+
+/* ---------- grid ---------- */
+#grid {
+  padding: 6px 3px calc(24px + var(--safe-b));
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 3px;
+}
+/* a phone is one thing, a 1280px laptop another: bigger frames, fewer columns */
+@media (min-width: 700px) {
+  .row { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .row { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  #grid, #bar, #filters { max-width: 1400px; margin: 0 auto; }
+}
+
+.day { position: relative; }
+.day + .day { margin-top: 10px; }
+/* sticks under the header and the filter row while its own day scrolls past */
+.day h2 {
+  position: sticky; top: var(--sticky-h, 107px); z-index: 12;
+  margin: 0; padding: 7px 8px 6px;
+  font-size: 11.5px; font-weight: 650; letter-spacing: .4px; text-transform: uppercase;
+  color: var(--day-ink);
+  background: var(--day-bg);
+  backdrop-filter: blur(10px);
+}
+.tile {
+  position: relative; aspect-ratio: 1; overflow: hidden;
+  background: linear-gradient(120deg, var(--tile-1) 30%, var(--tile-2) 50%, var(--tile-1) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.3s linear infinite;
+  border-radius: 3px;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+/* the whole frame inside a square tile, with a blurred copy of it behind */
+.tile::before {
+  content: ""; position: absolute; inset: -20px;
+  background-image: var(--thumb, none); background-size: cover; background-position: center;
+  filter: var(--tile-blur); opacity: .9;
+}
+.tile img {
+  /* absolute, so a portrait photo cannot stretch the square tile */
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; display: block;
+  opacity: 0; transition: opacity .22s ease;
+}
+.tile img.on { opacity: 1; animation: none; }
+.tile.waiting::before { background-image: none; }
+/* a thumbnail padded with black bars (see the load handler): shape the box to
+   the picture's real 3:2 and let object-fit: cover eat the padding */
+.tile.crop img { height: auto; margin: auto; aspect-ratio: var(--ar, 1.5); object-fit: cover; }
+.tile.crop.port img { width: auto; height: 100%; }
+.tile .badge {
+  position: absolute; left: 5px; bottom: 5px;
+  font-size: 9.5px; letter-spacing: .4px; font-weight: 700;
+  padding: 2px 5px; border-radius: 4px;
+  background: var(--badge-bg); color: var(--badge-ink); backdrop-filter: blur(4px);
+}
+.tile .badge.raw { color: var(--raw-badge); }
+.tile .badge.vid { color: var(--vid-badge); }
+.tile .fresh {
+  position: absolute; right: 5px; top: 5px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--fresh-ring);
+}
+
+/* a clip the camera keeps no thumbnail for (.MTS) */
+.tile.nothumb { background: var(--tile-empty); display: grid; place-items: center; animation: none; }
+.tile.nothumb::after {
+  content: ""; width: 26px; height: 26px; opacity: .3;
+  background: currentColor;
+  -webkit-mask: no-repeat center/contain url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 5h16v14H4z' fill='none' stroke='black' stroke-width='2'/><path d='M4 10h3l2-3h6l2 3h3' fill='none' stroke='black' stroke-width='2'/></svg>");
+  mask: no-repeat center/contain url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 5h16v14H4z' fill='none' stroke='black' stroke-width='2'/><path d='M4 10h3l2-3h6l2 3h3' fill='none' stroke='black' stroke-width='2'/></svg>");
+}
+
+/* ---------- notice / error ---------- */
+#notice {
+  padding: 48px 28px; text-align: center; color: var(--ink-dim);
+}
+#notice .big { color: var(--ink); font-size: 17px; font-weight: 600; margin: 0 0 6px; }
+#notice p { margin: 0 0 18px; font-size: 13.5px; line-height: 1.5; }
+#notice.error .big { color: var(--danger); }
+#notice #notice-why {
+  display: block; margin: -10px 0 18px; font-size: 11.5px;
+  color: var(--ink-faint); word-break: break-word;
+}
+#notice button.primary {
+  padding: 12px 22px; border-radius: var(--radius); font-size: 14px; font-weight: 600;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+  font-family: inherit;
+}
+#notice button.primary:active { transform: scale(.97); }
+
+/* ---------- viewer ---------- */
+#viewer {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; flex-direction: column;
+  background: var(--stage);
+  animation: fade .16s ease;
+}
+@keyframes fade { from { opacity: 0; } }
+.stage {
+  position: relative; flex: 1; min-height: 0;
+  display: grid; place-items: center;
+  background-size: cover; background-position: center;
+  filter: none;
+  overflow: hidden;
+}
+.stage::before {
+  content: ""; position: absolute; inset: -40px;
+  background: inherit; background-size: cover;
+  filter: blur(28px) saturate(.85) brightness(var(--stage-dim));
+}
+/* Always the whole picture, whatever shape the window is: the image is taken
+   out of the layout flow and fitted inside the stage box, so a landscape photo
+   in a portrait window (or the reverse) cannot overflow or be cropped. */
+#shot {
+  position: absolute; inset: 0; margin: auto;
+  width: auto; height: auto;
+  max-width: 100%; max-height: 100%;
+  object-fit: contain; display: block;
+  opacity: 0; transition: opacity .25s ease;
+  touch-action: pan-y;
+}
+#shot.on { opacity: 1; }
+.hud {
+  position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: var(--hud-track);
+}
+.hud i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .18s linear; }
+.nav {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 68px; display: grid; place-items: center;
+  opacity: .85;
+}
+/* white glyph over a dark halo: legible on a black photo and on a snowy one,
+   with no dependency on which theme or which picture is behind it */
+.nav svg { width: 28px; height: 28px; stroke-linecap: round; stroke-linejoin: round; }
+.nav svg path { fill: none; }
+.nav svg .halo { stroke: rgba(0, 0, 0, .82); stroke-width: 7; }
+.nav svg path:not(.halo) { stroke: #ffffff; stroke-width: 2.6; }
+.nav.left { left: 0; } .nav.right { right: 0; }
+.nav:active { opacity: 1; }
+.nav[hidden] { display: none; }
+
+/* tapping the photo gets it out of the way */
+#viewer.bare .sheet, #viewer.bare .nav { display: none; }
+
+.sheet {
+  padding: 12px 14px calc(12px + var(--safe-b));
+  background: var(--bg); border-top: 1px solid var(--line);
+}
+.sheet .file { margin-bottom: 10px; }
+.sheet .name { font-weight: 600; font-size: 14px; }
+.sheet .facts {
+  color: var(--ink-dim); font-size: 12.5px; margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-height: 1.4em;            /* exactly one line, so the photo never moves */
+}
+.sheet .exif {
+  color: var(--accent); font-size: 11.5px; margin-top: 3px;
+  font-variant-numeric: tabular-nums; letter-spacing: .1px;
+  min-height: 2.7em;            /* reserved up front, so nothing jumps when it fills */
+}
+.actions { display: flex; gap: 8px; }
+.actions button, .actions a {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px;
+  box-shadow: var(--btn-shadow, none);
+  padding: 13px 10px; border-radius: var(--radius); font-size: 14px; font-weight: 600;
+  border: 1px solid var(--line); background: var(--bg-soft); color: var(--ink);
+  text-decoration: none; text-align: center; font-family: inherit;
+}
+.actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.actions .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); flex: 1.6; }
+.actions .primary svg { stroke: var(--accent-ink); }
+.actions button:active, .actions a:active { transform: scale(.97); }
+.actions button[disabled] { opacity: .5; }
+.actions a.wide { flex: 1.1; font-size: 13px; }
+.actions { flex-wrap: nowrap; }
+
+.hintline {
+  color: var(--ink-dim); font-size: 11.5px; margin-top: 8px; text-align: center;
+}
+
+/* ---------- toast ---------- */
+#toast {
+  position: fixed; left: 50%; bottom: calc(26px + var(--safe-b));
+  transform: translateX(-50%);
+  background: var(--toast-bg); color: var(--ink); border: 1px solid var(--line);
+  padding: 10px 16px; border-radius: 999px; font-size: 13px;
+  z-index: 60; max-width: 86vw; text-align: center;
+  box-shadow: 0 8px 24px var(--toast-shadow);
+}
