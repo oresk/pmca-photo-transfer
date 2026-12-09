@@ -606,10 +606,25 @@
 
     var wanted = state.previewURL;
 
+    // a preview that never arrives (the camera stalled, the link dropped) would
+    // otherwise leave the bar creeping forever with no way out
+    var watchdog = setTimeout(function () {
+      if (wanted === state.previewURL) failed();
+    }, 20000);
+
     function show() {
+      clearTimeout(watchdog);
       if (wanted !== state.previewURL) return;   // a swipe raced us
+      // never let the load event of this very assignment call us back in,
+      // and never re-assign a src that is already there: a cached image fires
+      // load synchronously, which turned this into a self-feeding loop that
+      // kept resetting the progress bar 50,000 times a second
+      el.shot.onload = null;
+      el.shot.onerror = null;
       el.shot.classList.remove('on');
-      el.shot.src = wanted;
+      if (el.shot.getAttribute('src') !== wanted) {
+        el.shot.src = wanted;
+      }
       el.shot.classList.add('on');
       el.stage.style.backgroundImage = 'url("' + thumbURL(g.main) + '")';
       state.loading = false;
@@ -618,6 +633,7 @@
     }
 
     function failed() {
+      clearTimeout(watchdog);
       if (wanted !== state.previewURL) return;
       state.loading = false;
       hudIndeterminate(false);
@@ -634,7 +650,10 @@
       el.shot.classList.remove('on');
       el.shot.removeAttribute('src');
       el.stage.style.backgroundImage = 'url("' + thumbURL(g.main) + '")';
-      el.shot.onload = show;
+      el.shot.onload = function () {
+        el.shot.onload = null;
+        show();
+      };
       el.shot.onerror = failed;
       el.shot.src = wanted;
     }
@@ -669,14 +688,24 @@
   }
 
   var hudTimer = 0;
+  /**
+   * A slow link makes this the busiest bit of the UI: fill while the preview is
+   * on its way, snap to 100% when it lands, clear 260 ms later. The clearing
+   * timer has to be cancelled by a new load, or stepping between photos leaves
+   * the previous clear pending - it fires mid-load, wipes the bar, and the bar
+   * fills again: exactly the fill-reset-fill loop that looks like a bug.
+   */
   function hudIndeterminate(on) {
     clearInterval(hudTimer);
     if (!el.hud) return;
     if (!on) {
+      // full width, then fade: a timer that clears it could be cancelled or
+      // throttled by the browser and leave the bar sitting there for good
+      el.hud.classList.add('done');
       el.hud.style.width = '100%';
-      setTimeout(function () { el.hud.style.width = '0'; }, 260);
       return;
     }
+    el.hud.classList.remove('done');
     var p = 0.06;
     el.hud.style.width = '6%';
     hudTimer = setInterval(function () {
@@ -814,6 +843,13 @@
     // the browser cannot put a file into the share sheet from a plain-http page
     el.share.hidden = true;
     el.shareHint.hidden = false;
+    // on the camera's own access point there is no internet at all: every byte
+    // the phone sends - including a photo handed to WhatsApp - goes to a camera
+    // that cannot forward it. Saying so is kinder than letting the send fail.
+    if (/^192\.168\.122\./.test(location.hostname)) {
+      el.shareHint.textContent =
+        'save it to your phone first \u2014 this Wi-Fi has no internet to share over';
+    }
   }
 
   document.addEventListener('keydown', function (e) {

@@ -249,6 +249,18 @@ public final class AppPlatform implements Platform {
     }
 
     public int assetCacheSeconds() {
+        // A dev camera is redeployed constantly, and a 5-minute max-age hides
+        // every change behind a cache that survived even a reload. The same
+        // CAMWEB/KEEPWIFI marker that keeps the Wi-Fi up turns caching off, so
+        // what the browser shows is what was just installed.
+        try {
+            File card = cardRoot();
+            if (card != null && new File(new File(card, "CAMWEB"), "KEEPWIFI").isFile()) {
+                return 0;
+            }
+        } catch (Throwable e) {
+            // fall through to the normal value
+        }
         return 300;
     }
 

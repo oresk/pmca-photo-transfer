@@ -235,6 +235,36 @@ If `exiftool` finds them but the app does not, add the file to a `cards/` folder
 and run `tools/run-host.sh --check` — it prints exactly what `Preview` extracted,
 and dumps the bytes it read. That is the whole debugging loop, on the computer.
 
+### Sharing needs internet, so the camera must not be the only network
+
+A phone sends its traffic to whatever network it is joined to. On the camera's
+own access point that means everything - including a photo handed to WhatsApp or
+Signal - goes to a camera with no route to the internet, and the send fails.
+There is no split DNS or per-destination routing to be had here: it is not a name
+resolution problem, and neither iOS nor Android will route one app's uploads over
+cellular just because Wi-Fi has no internet. (The only mechanism that does that
+is a VPN/Network Extension app on the phone, which is a lot of machinery to
+avoid a settings change.)
+
+Two arrangements keep the phone online while it talks to the camera:
+
+| how | who has internet | when |
+|---|---|---|
+| **camera joins the home Wi-Fi** (`Fn` → network mode) | everyone, phone included | at home; the best case, and what the LCD shows as `NETWORK` |
+| **camera joins the phone's hotspot** | phone keeps its cellular data, camera is a client on the hotspot | travelling; this is the one to use in the field |
+
+For the second: turn on the phone's personal hotspot, then on the camera
+`MENU → Wireless → Access Point Set.` → add the phone's hotspot name and password,
+then `Fn` → choose **NETWORK**. The LCD then shows the address the hotspot handed
+out (typically `172.20.10.x`), and the phone can open it *and* share, because its
+own internet never left.
+
+What the page says about this: on a plain-http origin the Share button is hidden
+(the browser cannot put a file into the share sheet), and when the page notices it
+is being served from `192.168.122.x` - the camera's own access point - the hint
+becomes *"save it to your phone first — this Wi-Fi has no internet to share over"*
+instead of the generic *"hold the photo to share it from your phone"*.
+
 ### How many connections the server should hold
 
 `AppPlatform.maxConnections()` caps how many requests run at once; the rest
@@ -291,6 +321,15 @@ adb shell "rm /mnt/sdcard/CAMWEB/KEEPWIFI"          # back to normal
 
 The log then says `pause: keeping Wi-Fi on for development (CAMWEB/KEEPWIFI)`
 instead of `pause: stopping radio then server`.
+
+#### A dev camera serves the page uncached
+
+Assets normally carry `max-age=300`, which is right for a camera that will never
+change, and wrong for one that is redeployed every few minutes: a browser reload
+is *not* enough to pick up a new `app.js`, and you end up debugging a build you
+installed an hour ago. With `CAMWEB/KEEPWIFI` present, `assetCacheSeconds()`
+returns 0 and the page is served `no-cache`, so a reload always shows what was
+just installed. Delete the marker and the 5-minute cache comes back.
 
 #### `am start` works only from some foreground apps
 

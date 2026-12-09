@@ -263,7 +263,12 @@ html, body {
   position: absolute; left: 0; right: 0; top: 0; height: 3px;
   background: var(--hud-track);
 }
-.hud i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .18s linear; }
+.hud i {
+  display: block; height: 100%; width: 0; background: var(--accent);
+  transition: width .18s linear, opacity .2s linear .1s;
+}
+/* finished: stay at full width but fade away, so no timer has to clear it */
+.hud i.done { opacity: 0; }
 .nav {
   position: absolute; top: 50%; transform: translateY(-50%);
   width: 44px; height: 68px; display: grid; place-items: center;
