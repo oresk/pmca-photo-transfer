@@ -1,15 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-  <rect width="96" height="96" rx="19" fill="#0f1216"/>
-  <rect x="1.5" y="1.5" width="93" height="93" rx="18" fill="none" stroke="#252b36" stroke-width="3"/>
-  <!-- smaller signal, tucked to the corner -->
-  <circle cx="24" cy="26" r="4" fill="#6ea8fe"/>
-  <g fill="none" stroke="#6ea8fe" stroke-width="5" stroke-linecap="round">
-    <path d="M15.5 20.5a11 11 0 0 1 17 0"/>
-    <path d="M10 14.5a19 19 0 0 1 28 0"/>
-    <path d="M4.5 8.5a27 27 0 0 1 39 0"/>
+  <g fill="none" stroke="#6ea8fe" stroke-width="6.5" stroke-linecap="round">
+    <path d="M9 21a14 14 0 0 1 20 0"/>
+    <path d="M2 12a26 26 0 0 1 34 0"/>
   </g>
-  <!-- bigger photo, filling the rest -->
-  <rect x="10" y="40" width="76" height="46" rx="9" fill="none" stroke="#e9eef6" stroke-width="5.5"/>
-  <circle cx="29" cy="55" r="5" fill="#6ea8fe"/>
-  <path d="M16 79 L37 59 L52 72 L63 62 L80 79 Z" fill="#e9eef6"/>
+  <circle cx="19" cy="29" r="5" fill="#6ea8fe"/>
+  <path d="M46 24 h24 M62 16 l8 8 -8 8" fill="none" stroke="#e9eef6" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="0" y="46" width="96" height="50" fill="#e9eef6"/>
+  <circle cx="22" cy="62" r="6.5" fill="#6ea8fe"/>
+  <path d="M0 96 L28 66 L50 86 L64 74 L96 96 Z" fill="#6ea8fe"/>
 </svg>
