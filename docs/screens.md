@@ -1,7 +1,14 @@
 # Screens
 
-Every state of the page (fifteen of them now that the share button is gone), captured against the simulator's synthetic card
-(`cards/dev`) so the same set can be regenerated on any machine.
+Every state of the page (fifteen of them now that the share button is gone), captured
+against the simulator's synthetic card (`cards/dev`) so the same set can be
+regenerated on any machine.
+
+The card is synthetic on purpose, and not only so it can be regenerated: a camera
+card is somebody's photographs, and a repository is not the place for them. If these
+are ever replaced with real ones, they have to be pictures whose owner is happy to
+publish them — the generated ones are the safe default, and `make-fake-card.py`
+draws every pixel of them.
 
 ```bash
 tools/dev.sh &                 # or: tools/run-host.sh --card cards/dev
