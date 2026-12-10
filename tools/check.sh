@@ -111,6 +111,20 @@ check "listing fails"           "$(code "$B/api/files?refresh=1")" 500
 curl -s "$B/__dev/scenario?name=reset" >/dev/null
 check "listing recovers"        "$(code "$B/api/files?refresh=1")" 200
 
+echo "== the rest of the surface"
+# /api/exif is what the facts line under a photo comes from
+exif=$(body "$B/api/exif?p=DCIM/100MSDCF/DSC00103.JPG")
+echo "$exif" | grep -q '"make":"SONY"' && ok "exif reports the maker" || bad "no make in exif: $exif"
+echo "$exif" | grep -q '"aperture"' && ok "exif carries the exposure" || bad "no aperture in exif: $exif"
+check "HEAD on the page"        "$(code -I "$B/")" 200
+# a multi-range request is ignored rather than half-answered
+check "multi-range ignored"     "$(code -H 'Range: bytes=0-9,20-29' "$B/api/file?p=DCIM/100MSDCF/DSC00101.JPG")" 200
+# the simulator cannot draw a screen; it says so instead of pretending
+check "no screen on the host"   "$(code "$B/api/shot")" 501
+# the page may report twenty faults a session, then it is told to stop
+for _ in $(seq 1 21); do last=$(code "$B/api/client-log?m=t"); done
+check "client reports capped"   "$last" 429
+
 echo "== the join QR"
 check "join code renders"       "$(code "$B/__dev/qr?ssid=DIRECT-ab12:ILCE-6000&pass=4f8k2m9q")" 200
 body "$B/__dev/qr?ssid=DIRECT-ab12:ILCE-6000&pass=4f8k2m9q" | grep -q '<svg' \

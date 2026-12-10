@@ -94,7 +94,7 @@ files run on a laptop against a synthetic card:
 ```bash
 tools/setup-toolchain.sh     # JDK 17, Android build-tools, platform android-10
 tools/dev.sh                 # fake card, build, serve on :8080
-tools/check.sh               # 38 assertions across the protocol
+tools/check.sh               # 44 assertions across the protocol
 tools/build-apk.sh           # dist/photo-transfer.apk
 ```
 

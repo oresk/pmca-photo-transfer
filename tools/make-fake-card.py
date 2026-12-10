@@ -106,6 +106,14 @@ def save_jpeg(img, path, quality, orientation, when):
         "-DateTimeOriginal=" + when.strftime("%Y:%m:%d %H:%M:%S"),
         "-CreateDate=" + when.strftime("%Y:%m:%d %H:%M:%S"),
         "-Orientation#=%d" % orientation,
+        # the exposure facts the page shows under a photo. Without them /api/exif
+        # had only make/model/date, so the tags the README promises were never
+        # exercised by the checks or seen by anybody developing against this card.
+        "-ExposureTime=1/80",
+        "-FNumber=5.6",
+        "-ISO=320",
+        "-FocalLength=50",
+        "-LensModel=E PZ 16-50mm F3.5-5.6 OSS",
     ]
     tmp = tempfile.NamedTemporaryFile(suffix=".jpg", delete=False)
     tmp.close()

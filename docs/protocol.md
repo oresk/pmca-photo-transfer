@@ -122,12 +122,14 @@ The facts line under the photo, read from the file's own Exif on the camera so
 the phone never downloads 25 MB to show "1/80 s · f/5.6 · ISO 320":
 
 ```json
-{"make":"SONY","model":"ILCE-6000","lens":"E PZ 16-50mm F3.5-5.6 OSS",
- "exposure":"1/80 s","fnumber":"f/5.6","iso":"ISO 320","focal":"50 mm",
- "focal35":"75 mm","bias":"-0.3 EV","taken":1796824742000}
+{"camera":"ILCE-6000","make":"SONY","lens":"E PZ 16-50mm F3.5-5.6 OSS",
+ "taken":"2026:12:08 15:34:00","shutter":"1/80 s","aperture":"f/5.6",
+ "iso":"ISO 320","focal":"50 mm","wb":"auto","flash":"fired"}
 ```
 
-Every field is optional; anything the file does not carry is simply absent.
+Every field is optional; anything the file does not carry is simply absent. (This
+list was wrong in an earlier version of this document — it named `model`,
+`exposure`, `fnumber` and `focal35`, which the endpoint has never returned.)
 
 ## `GET /api/log/client?m=<text>`
 
