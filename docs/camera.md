@@ -124,6 +124,7 @@ only thing worth switching on.
 | **wheel** | 0 | **528 / 529** | show the other QR code |
 | **Fn** | 0 | 520 | ask to switch `hotspot ⇄ network` — centre confirms, Fn again cancels |
 | four-way | 21 / 22 | 105 / 106 | show the other QR code |
+| **AEL** | 0 | **532** | show / hide the debug panel |
 | playback | 0 | 207 | swallowed (serving continues) |
 | shutter | 0 | 516 / 518 | ignored |
 
@@ -186,6 +187,33 @@ Sony's Direct broadcast, not the QR.
 
 In `network` mode the address is not known until DHCP, so the code says
 `waiting for an address` and appears as soon as there is one.
+
+### The last mode is remembered on the card
+
+An update wipes the app's private data, so a preference is not enough to
+remember whether the camera was left in hotspot or network mode — after every
+install it came back on hotspot, and the first thing anybody did was switch it
+back. The mode is written to `PHOTOXFR/MODE.TXT` (`network` or `hotspot`) as
+well, read at startup with the preference as fallback, and written off the UI
+thread. Verified the brutal way: `pm clear phototransfer.app`, start again, and
+it comes up on the network it was last using.
+
+### The panel's own screen
+
+`BAT 68% · AEL debug · MENU exits` along the bottom: the battery is labelled
+because an unlabelled `68%` on a camera panel could be anything. `AEL` opens the
+spare half of the LCD — the gap under the address — with what the app is doing:
+
+```
+DEBUG
+REQUESTS   142  ·  3.4 MB sent
+CLIENTS    3 of 12
+UPTIME     00:42:07
+PORT       8080  ·  fw 3.21
+```
+
+`/__dev/debug?on=1` does the same over HTTP, which is how the screenshots in this
+document were taken.
 
 ### Modes
 

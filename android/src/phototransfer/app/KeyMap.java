@@ -28,15 +28,12 @@ final class KeyMap {
     static final int WHEEL_A = 516;
     static final int WHEEL_B = 518;
     /**
-     * The AEL button, which is not otherwise used while the page is being
-     * served: it opens the debug panel in the spare half of the LCD.
-     *
-     * -1 means "not measured yet". It is filled in from the log, the same way
-     * every other code in this file was: press it once and read
-     * `key: key <keyCode> scan <scanCode>` off PHOTOXFR/LOG.TXT. Until then the
-     * panel can still be opened with /__dev/debug?on=1.
+     * The AEL button, which does nothing else while the page is being served:
+     * it opens the debug panel in the spare half of the LCD. Measured on an
+     * ILCE-6000 the same way as everything else here -- pressed once, read off
+     * the log: `key: key 0 scan 532`.
      */
-    static final int AEL = -1;
+    static final int AEL = 532;
     /** what the footer calls that button, so the hint follows the measurement */
     static final String AEL_NAME = "AEL";
 

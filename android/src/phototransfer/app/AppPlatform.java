@@ -30,6 +30,8 @@ public final class AppPlatform implements Platform {
     // marker that deploy depends on could not be created either.
     private static final String LOG_DIR = "PHOTOXFR";
     private static final String LOG_FILE = "LOG.TXT";
+    /** the last mode, on the card: an install wipes app data, the card it does not */
+    private static final String MODE_FILE = "MODE.TXT";
     private static final long FILES_TTL_MS = 30000;
 
     private final Context context;
@@ -225,6 +227,55 @@ public final class AppPlatform implements Platform {
             Thread.currentThread().interrupt();
         }
         return out[0];
+    }
+
+    /**
+     * "network" or "hotspot" as last chosen, or null when this card has never
+     * seen the app. Deliberately a file rather than a preference: installing a
+     * new APK over the app clears its private data, and being dropped back into
+     * hotspot mode after every update is exactly the annoyance this avoids.
+     */
+    public String savedMode() {
+        java.io.FileReader in = null;
+        try {
+            in = new java.io.FileReader(new File(new File(card, LOG_DIR), MODE_FILE));
+            char[] buf = new char[24];
+            int n = in.read(buf);
+            return n <= 0 ? null : new String(buf, 0, n).trim();
+        } catch (Throwable e) {
+            return null;            // no card, no file, or a card that went away
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (IOException e) {
+                    // nothing to do
+                }
+            }
+        }
+    }
+
+    public void saveMode(String mode) {
+        File dir = new File(card, LOG_DIR);
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            return;
+        }
+        java.io.FileWriter out = null;
+        try {
+            out = new java.io.FileWriter(new File(dir, MODE_FILE));
+            out.write(mode);
+            out.write("\n");
+        } catch (Throwable e) {
+            android.util.Log.w("phototransfer", "cannot save the mode: " + e);
+        } finally {
+            if (out != null) {
+                try {
+                    out.close();
+                } catch (IOException e) {
+                    // nothing to do
+                }
+            }
+        }
     }
 
     public String model() {

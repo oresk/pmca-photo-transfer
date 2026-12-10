@@ -19,7 +19,7 @@ camera 640x480, 66x37 mm                  phone (any browser)
 │                             │ HTTP     │  Share → Instagram       │
 │         ready — scan the codes         │  light/dark from the OS  │
 │         NETWORK · Fn changes mode      │                          │
-│ 74% · 12 requests · 96 kB sent · MENU exits                         │
+│ BAT 74% · AEL debug · MENU exits      │                          │
 └─────────────────────────────┘          └──────────────────────────┘
    above the code: "Scan to open the page   http://192.168.122.1:8080/"
 ```

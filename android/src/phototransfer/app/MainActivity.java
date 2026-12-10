@@ -58,6 +58,8 @@ public class MainActivity extends Activity
     private TextView dbgUptime;
     private TextView dbgPort;
     private boolean debugOn;
+    /** what PHOTOXFR/MODE.TXT said when the app started, so it is only rewritten when it changes */
+    private String cardMode;
     private ImageView qr;
     private TextView qrLabel;
     private TextView qrUrl;
@@ -132,7 +134,10 @@ public class MainActivity extends Activity
         // app-private, not on the card: the last mode, and the hotspot's name and
         // key so both codes can be drawn before the radio has even started
         prefs = getSharedPreferences("phototransfer", MODE_PRIVATE);
-        stationMode = prefs.getBoolean("station", false);
+        // the card outlives an install, the app's private data does not
+        cardMode = platform.savedMode();
+        stationMode = cardMode != null ? "network".equals(cardMode)
+                                       : prefs.getBoolean("station", false);
     }
 
     /** "http://10.0.0.5/" when we got port 80, "http://10.0.0.5:8080/" otherwise */
@@ -163,6 +168,7 @@ public class MainActivity extends Activity
         probeNfc();
         startServer();
         applyMode();
+        rememberMode();      // a first run after an install writes the card's copy
         ticker.post(tick);
     }
 
@@ -276,7 +282,7 @@ public class MainActivity extends Activity
         if (keyCode == KeyEvent.KEYCODE_MENU || scan == KeyMap.MENU) {
             hidePicker();
             stationMode = false;
-            prefs.edit().putBoolean("station", false).commit();
+            rememberMode();
             applyMode();
             return true;
         }
@@ -351,7 +357,7 @@ public class MainActivity extends Activity
 
     private void switchMode() {
         stationMode = !stationMode;
-        prefs.edit().putBoolean("station", stationMode).commit();
+        rememberMode();
         platform.log("mode: switched to " + (stationMode ? "network" : "hotspot"));
         applyMode();
     }
@@ -908,6 +914,30 @@ public class MainActivity extends Activity
     // --- Sony broadcasts ----------------------------------------------------
 
     /** Keeps the camera from sleeping mid-transfer; "NORMAL" puts it back. */
+    /**
+     * Remember the mode where an update cannot take it away. Preferences are
+     * the fast copy; PHOTOXFR/MODE.TXT is the one that survives being replaced
+     * by a new APK, and it is written off the UI thread like everything else
+     * that touches the card.
+     */
+    private void rememberMode() {
+        prefs.edit().putBoolean("station", stationMode).commit();
+        final String mode = stationMode ? "network" : "hotspot";
+        if (mode.equals(cardMode)) {
+            return;                 // nothing to write: the card already says this
+        }
+        cardMode = mode;
+        if (wifiAgent == null) {
+            platform.saveMode(mode);
+            return;
+        }
+        wifiAgent.worker.post(new Runnable() {
+            public void run() {
+                platform.saveMode(mode);
+            }
+        });
+    }
+
     /** The spare room under the address: what the camera is actually doing. */
     void showDebug(boolean on) {
         debugOn = on;
