@@ -509,8 +509,7 @@ public class MainActivity extends Activity
         wifiPayload = null;
         qrIndex = 0;
         qr.setImageBitmap(null);
-        modeLine.setText(stationMode ? "NETWORK \u00b7 Fn changes mode"
-                                     : "HOTSPOT \u00b7 Fn changes mode");
+        modeLine.setText(stationMode ? "NETWORK MODE" : "HOTSPOT MODE");
         netLabel.setText(stationMode ? "JOINING WI-FI" : "WI-FI TO JOIN");
         passLabel.setText(stationMode ? "ADDRESS" : "PASSWORD");
 
@@ -976,10 +975,14 @@ public class MainActivity extends Activity
      * unlabelled "68%" on a camera panel could be anything from free space to a
      * exposure step, so it says BAT.
      */
+    /**
+     * One quiet line of hints, with the battery at the end where a camera puts
+     * it. The debug panel's key is not advertised: whoever wants it knows, and
+     * "AEL debug" on every camera's panel is noise for everyone else.
+     */
     private void renderFooter() {
         String battery = batteryPercent >= 0 ? "BAT " + batteryPercent + "%" : "BAT \u2014";
-        footer.setText(battery + "  \u00b7  " + KeyMap.AEL_NAME
-                + (debugOn ? " hides debug" : " debug") + "  \u00b7  MENU exits");
+        footer.setText("Fn changes mode  \u00b7  MENU exits  \u00b7  " + battery);
     }
 
     private void setAutoPowerOff(boolean enable) {

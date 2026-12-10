@@ -200,9 +200,14 @@ it comes up on the network it was last using.
 
 ### The panel's own screen
 
-`BAT 68% · AEL debug · MENU exits` along the bottom: the battery is labelled
-because an unlabelled `68%` on a camera panel could be anything. `AEL` opens the
-spare half of the LCD — the gap under the address — with what the app is doing:
+Three lines along the bottom: what it is doing now (`ready · scan the codes`),
+which mode it is in (`NETWORK MODE`), and one dim line of hints ending in the
+battery — labelled, because an unlabelled `68%` on a camera panel could be
+anything. The debug panel's key is deliberately not advertised there; a camera
+panel is not a place for a shortcut nobody asked for.
+
+`AEL` toggles the spare half of the LCD — the gap under the address — which shows
+what the app is doing:
 
 ```
 DEBUG

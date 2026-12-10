@@ -34,8 +34,6 @@ final class KeyMap {
      * the log: `key: key 0 scan 532`.
      */
     static final int AEL = 532;
-    /** what the footer calls that button, so the hint follows the measurement */
-    static final String AEL_NAME = "AEL";
 
     static boolean isCentre(int keyCode, int scan) {
         return keyCode == KeyEvent.KEYCODE_DPAD_CENTER || scan == CENTRE;
