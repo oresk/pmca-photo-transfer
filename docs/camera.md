@@ -21,14 +21,59 @@ and the checklist below is what to re-check after every change.
    the computer's `Task completed successfully`, not by the camera's screen.
 5. Unplug, power-cycle, then `MENU → Application → Application List → Photo Transfer`.
 
-The APK is signed with `~/.keys/photo-transfer.keystore`, generated on first build.
-**Keep it**: an install signed with another key cannot replace this one — the app
-would have to be removed first.
+The APK is signed with `~/.keys/photo-transfer.keystore`, generated on first build
+with a throwaway password (`photo-transfer-dev`). **Keep it**: an install signed
+with another key cannot replace this one — the app would have to be removed first.
+For a build you hand to other people, make a real key: see
+[Signing and releasing](#signing-and-releasing) below.
 
 > **Upgrading from an early build:** those were installed as `camweb.app` under a
 > different signer. Uninstall that one from *Application List* first; Android
 > treats the two as unrelated apps, so leaving it installed just gives you two
 > icons and two servers competing for port 8080.
+
+## Signing and releasing
+
+Android's rule is simple and unforgiving: an update installs over an app only if
+the certificate digest matches. So the signing key outlives every build, and
+losing it means every camera that has the app must be uninstalled by hand before
+it can take the next one. Two keys exist in practice:
+
+| | development | release |
+|---|---|---|
+| made by | `tools/build-apk.sh`, on first build | `tools/make-signing-key.sh`, once, on purpose |
+| where | `~/.keys/photo-transfer.keystore` | `~/.keys/photo-transfer-release.keystore` |
+| password | `photo-transfer-dev` | yours, in a password manager |
+| for | a camera on your desk | an APK other people install |
+
+```bash
+tools/make-signing-key.sh            # prompts twice, writes nothing until both match
+ANDROID_KEYSTORE=~/.keys/photo-transfer-release.keystore tools/build-apk.sh
+apksigner verify --print-certs dist/photo-transfer.apk
+```
+
+`make-signing-key.sh` refuses to overwrite an existing keystore, refuses a
+password under 12 characters, writes the file `600`, keeps the password out of
+`ps`, and prints the certificate's SHA-256 digest for the release notes. Builds
+take the password from `ANDROID_KEYSTORE_PASSWORD`, or prompt on a terminal when
+it is unset, so it never has to be written into the repository or a shell history
+file.
+
+The digest is what a downloader can check:
+
+```
+Signer #1 certificate SHA-256 digest: 0d4bfc84…
+```
+
+Only v1 (JAR) signing is enabled, deliberately: the camera's Android 2.3.7 does
+not know v2 or v3 signatures, and would reject an APK that carries only those.
+
+If the key is lost, nothing is broken — nothing is encrypted with it — but the
+next build is a *different* app as far as Android is concerned:
+
+```bash
+adb shell pm uninstall phototransfer.app     # or Application List on the camera
+```
 
 ## What it does when opened
 

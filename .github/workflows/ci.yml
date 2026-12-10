@@ -67,7 +67,12 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" --install "build-tools;30.0.3" "platforms;android-10" >/dev/null
 
+      # no keystore here, so build-apk.sh makes a throwaway one: the artifact is
+      # for "does it still link and sign", not for anybody to install over their
+      # own copy (that would need the real release key).
       - name: build
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ci-throwaway
         run: tools/build-apk.sh
 
       - uses: actions/upload-artifact@v4

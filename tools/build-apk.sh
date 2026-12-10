@@ -19,9 +19,17 @@ PLATFORM=${ANDROID_PLATFORM:-android-10}
 ANDROID_JAR="$SDK/platforms/$PLATFORM/android.jar"
 
 OUT="$ROOT/out/apk"
+# Where the signing key lives, and which password opens it. Neither is in the
+# repository: a release key is a long-lived secret (it is the only thing that
+# lets a new APK replace an installed one), so it is passed in — from the
+# environment, or typed when the key is there and the environment is empty.
+#
+#   ANDROID_KEYSTORE=/path/to/photo-transfer-release.keystore
+#   ANDROID_KEYSTORE_PASSWORD=...   (or you will be prompted)
+#   ANDROID_KEY_ALIAS=phototransfer
 KEYSTORE=${ANDROID_KEYSTORE:-$HOME/.keys/photo-transfer.keystore}
-KEYPASS=${ANDROID_KEYSTORE_PASSWORD:-photo-transfer-dev}
 ALIAS=${ANDROID_KEY_ALIAS:-phototransfer}
+KEYPASS=${ANDROID_KEYSTORE_PASSWORD:-}
 
 # apksigner is a shell wrapper that calls `java` from PATH, so JAVA_HOME alone is
 # not enough (the same trap Recipe Lab documents)
@@ -72,16 +80,39 @@ cp "$OUT/dex/classes.dex" "$OUT/"
 
 echo "== sign"
 if [ ! -f "$KEYSTORE" ]; then
+  # No key yet: this is a development build for a camera you own, so make one.
+  # For anything you publish, run tools/make-signing-key.sh once instead and
+  # keep that key backed up.
   mkdir -p "$(dirname "$KEYSTORE")"
+  if [ -z "$KEYPASS" ]; then
+    if [ ! -t 0 ]; then
+      echo "no keystore at $KEYSTORE and no ANDROID_KEYSTORE_PASSWORD: cannot" >&2
+      echo "create one without a password to protect it." >&2
+      exit 1
+    fi
+    printf 'new keystore password: '; read -rs KEYPASS; printf '\n'
+  fi
+  export KEYPASS
   "$JAVA_HOME/bin/keytool" -genkeypair -v \
     -keystore "$KEYSTORE" -storetype PKCS12 \
-    -storepass "$KEYPASS" -keypass "$KEYPASS" \
+    -storepass:env KEYPASS -keypass:env KEYPASS \
     -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
     -dname "CN=Photo Transfer, O=Photo Transfer, C=HR" >/dev/null 2>&1
-  echo "   made a signing key at $KEYSTORE (keep it: a new one cannot upgrade an install)"
+  echo "   made a development signing key at $KEYSTORE"
+  echo "   (keep it: a new one cannot upgrade an install)"
+elif [ -z "$KEYPASS" ]; then
+  if [ -t 0 ]; then
+    printf 'keystore password for %s: ' "$(basename "$KEYSTORE")"; read -rs KEYPASS; printf '\n'
+  else
+    echo "no ANDROID_KEYSTORE_PASSWORD and no terminal to prompt: cannot sign" >&2
+    exit 1
+  fi
 fi
+# env: rather than pass:, so the password is not in this process's argv where
+# any other local user can read it out of `ps`
+export KEYPASS
 "$BT/apksigner" sign \
-  --ks "$KEYSTORE" --ks-pass "pass:$KEYPASS" --key-pass "pass:$KEYPASS" \
+  --ks "$KEYSTORE" --ks-pass env:KEYPASS --key-pass env:KEYPASS \
   --ks-key-alias "$ALIAS" \
   --min-sdk-version 10 \
   --v1-signing-enabled true --v2-signing-enabled false --v3-signing-enabled false \
