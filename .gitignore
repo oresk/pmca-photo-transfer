@@ -8,7 +8,10 @@ cards/
 # this machine's camera addresses (copy tools/local.conf.example)
 tools/local.conf
 
-# signing keys — never commit one
+# signing keys — never commit one (they live in .keys/ for convenience, and are
+# the one thing here whose absence would be noticeable: a key is only useful if
+# it is the same one every time, so a fork must make its own)
+.keys/
 *.keystore
 *.jks
 

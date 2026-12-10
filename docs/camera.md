@@ -50,7 +50,7 @@ it can take the next one. Two keys exist in practice:
 tools/make-signing-key.sh            # prompts twice, writes nothing until both match
 
 # once, in tools/local.conf (gitignored): only the path, never the password
-ANDROID_KEYSTORE=$HOME/.keys/photo-transfer-release.keystore
+RELEASE_KEYSTORE=.keys/photo-transfer-release.keystore
 
 tools/build-apk.sh                   # asks for the password
 apksigner verify --print-certs dist/photo-transfer.apk

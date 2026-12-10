@@ -36,11 +36,23 @@ OUT="$ROOT/out/apk"
 #   ANDROID_KEYSTORE=/path/to/photo-transfer-release.keystore
 #   ANDROID_KEYSTORE_PASSWORD=...   (or you will be prompted)
 #   ANDROID_KEY_ALIAS=phototransfer
+# local.conf says RELEASE_KEYSTORE and not ANDROID_KEYSTORE on purpose: sourcing
+# a file that assigns the same name the environment uses would silently override
+# the caller, so the file gets its own name and the environment wins.
+ANDROID_KEYSTORE=${ANDROID_KEYSTORE:-${RELEASE_KEYSTORE:-}}
+
 # an explicitly named keystore is never created: a typo would otherwise mint a
 # new key and sign a release that can never replace an install
 KEYSTORE_EXPLICIT=0
 [ -n "${ANDROID_KEYSTORE:-}" ] && KEYSTORE_EXPLICIT=1
-KEYSTORE=${ANDROID_KEYSTORE:-$HOME/.keys/photo-transfer.keystore}
+# a relative path is relative to the repository root, so local.conf can say
+# `.keys/photo-transfer-release.keystore` instead of hardcoding a home directory
+case "${ANDROID_KEYSTORE:-}" in
+  "" | /*) ;;
+  *) ANDROID_KEYSTORE="$ROOT/$ANDROID_KEYSTORE" ;;
+esac
+
+KEYSTORE=${ANDROID_KEYSTORE:-$ROOT/.keys/photo-transfer.keystore}
 ALIAS=${ANDROID_KEY_ALIAS:-phototransfer}
 KEYPASS=${ANDROID_KEYSTORE_PASSWORD:-}
 

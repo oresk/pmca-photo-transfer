@@ -11,6 +11,7 @@ CAMERA_HOST=192.168.122.1:5555
 CAMERA_BASE=http://192.168.122.1:8080
 
 # The key that signs a release, if you made one with tools/make-signing-key.sh.
-# Only the path belongs here -- the password is asked for at build time and
-# belongs in a password manager, not in a file.
-# ANDROID_KEYSTORE=$HOME/.keys/photo-transfer-release.keystore
+# .keys/ is gitignored, so a fork can keep its own key in the same place without
+# either side seeing the other's. A relative path is from the repo root.
+# Setting ANDROID_KEYSTORE in the environment overrides this line.
+# RELEASE_KEYSTORE=.keys/photo-transfer-release.keystore
