@@ -53,6 +53,16 @@ palette — 27 MB of screenshots become 1.8 MB — and is skipped when absent.
 | ![desktop grid](screens/15-desktop-grid.png) | ![desktop viewer](screens/16-desktop-viewer.png) |
 | **15 · the same page at 1280×900** — the grid widens, it does not stretch | **16 · and its viewer** |
 
-Not here yet: the hotspot-mode LCD panel (the two QR codes side by side), because
-switching the camera to hotspot is what removes the network the screenshot would
-come over. See [camera.md](camera.md#what-is-left).
+## On the camera's LCD
+
+The panel is drawn by the app, not by Android's UI toolkit, so it is captured the
+same way — `GET /api/shot` returns it as a PNG at 640×480. These are the states
+worth showing; the body outline around them is a diagram (`tools/frames.sh`), the
+panel inside it is the camera's own pixels.
+
+| | |
+|---|---|
+| ![hotspot](screens/framed-camera-hotspot.png) | ![network](screens/framed-camera-network.png) |
+| **hotspot mode** — the network to join, its password, and code 1 of 2 | **network mode** — the address, and the page's code |
+| ![debug](screens/framed-camera-debug.png) | |
+| **the debug panel**, opened with `AEL` | |

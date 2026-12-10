@@ -119,9 +119,8 @@ Attach to the GitHub release:
 * the SHA-256 of the file;
 * the signing certificate SHA-256 (the digest above);
 * the verified-on line: model, firmware, e.g. `ILCE-6000, fw 3.21`;
-* what is still broken, honestly — video playback and multi-select download are
-  the current two, and a limitation nobody reads in the README is one they will
-  report as a bug.
+* what it does not do — no video playback, no multi-select, nothing writes to the
+  card. A limitation nobody reads is one they will report as a bug.
 
 Release notes should say how to install, in the order that works:
 `MENU → Setup → USB Connection → Mass Storage`, then Sony-PMCA-RE, then
