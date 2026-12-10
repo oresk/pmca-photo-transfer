@@ -642,7 +642,7 @@ noticed.
 | `photo-transfer 0.1.0 (1) on ILCE-6000 fw 3.21, camera up 107s, heap max 24 MB, card free 3551 MB` | which build, on what body, in how much room |
 | `session start at uptime 107s, camera clock 2026-12-10 16:10` | when, in the camera's own time — and whether the previous session ended (`the previous session did not exit cleanly` when it did not) |
 | `first client: 192.168.80.138 — Mozilla/5.0 (iPhone…)` | which browser asked first; "share does nothing" means something different on an iPhone |
-| `CRASH: uncaught java.lang.IllegalStateException …` + stack + heap + last request | the whole point: a crash writes its own trace to the card, then flushes it, because the card copy is batched and a dying process has no time |
+| `CRASH: uncaught java.lang.IllegalStateException …` + stack + heap + last request | the whole point: a crash writes its own trace to the card, then flushes it, because the card copy is batched and a dying process has no time. Verified on the body: the whole stack reached the card before the process died |
 | `session end: 142 requests, 3.4 MB sent, 2 failed, peak 6 connections, up 613s, heap 4.6 / 24 MB` | the fingerprint of a healthy session, for comparison |
 | `GET /api/thumb 200 1164B 71ms` | every request: what, how big, how long — without the query string, so a browsing session does not write somebody's filenames to the card twenty times a second |
 | `GET /api/preview 404 71B 4ms  for /api/preview?p=PRIVATE/AVCHD/…` | a *failure* names the file, because that is the one case where the filename is the thing you need |
@@ -651,6 +651,12 @@ noticed.
 | `link: -73 dBm, 26 Mbps` | signal at the moment of joining: "it is slow" is usually a signal question |
 | `router failed: …` + frames | an exception in the request path, including `OutOfMemoryError`, which would otherwise kill a connection thread silently |
 | `client: error: TypeError: … (app.js:412)` | a JavaScript fault reported by the page itself, else invisible: every request is a 200 and the grid is simply empty |
+
+A crash on this body takes the **whole camera** down, not just the app: the panel
+goes black, the camera reboots, and it is off the network for about a minute and a
+half. So a reporter saying "it restarted by itself" and a log with a `CRASH` block
+followed by a fresh session that says *"the previous session did not exit
+cleanly"* are the same event, and the card is the only place the trace survived.
 
 **Reading it.** Bottom up, and in this order: was there a `CRASH`? is there a
 `session end` (a session without one died with the camera or the app)? are the

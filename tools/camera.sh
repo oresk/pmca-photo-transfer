@@ -163,17 +163,23 @@ cmd_log() {
 # A running copy is the problem, foreground or not: pushing the app out of the
 # foreground and installing behind it froze the panel twice, so the check is the
 # process, not the resumed activity.
+#
+# No early exit in these pipelines. `awk ... {print; exit}` closes the pipe while
+# adb is still writing a full process list, adb dies of SIGPIPE, and `set -o
+# pipefail` turns that into a failed command substitution -- which `set -e` then
+# treats as the end of the script. It made app_pid() fail silently on any camera
+# with more than a pipe buffer of processes.
 app_pid() {
     timeout 20 adb -s "$HOST" shell ps 2>/dev/null \
         | tr -d '\r' \
-        | awk '$NF ~ /^phototransfer[.]app$/ {print $2; exit}'
+        | awk '$NF ~ /^phototransfer[.]app$/ && !seen {print $2; seen = 1}'
 }
 
 resumed_activity() {
     timeout 20 adb -s "$HOST" shell dumpsys activity activities 2>/dev/null \
         | tr -d '\r' \
         | sed -n 's/.*mResumedActivity: HistoryRecord{[^ ]* \([^}]*\)}/\1/p' \
-        | head -1
+        | awk 'NR == 1 {print}'
 }
 
 is_our_app() {

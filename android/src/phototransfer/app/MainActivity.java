@@ -431,7 +431,7 @@ public class MainActivity extends Activity
         confirmTitle.setText("Change to " + target + "?");
         confirmHint.setText("centre  change        Fn  keep " + keep);
         confirmView.setVisibility(android.view.View.VISIBLE);
-        platform.log("key: fn asks about " + target + " mode");
+        platform.log("key: fn asks whether to change to " + target);
     }
 
     /** MENU asks too: the camera is easier to leave by accident than to restart. */
