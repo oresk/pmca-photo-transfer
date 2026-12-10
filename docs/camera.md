@@ -31,6 +31,12 @@ leaves 12 px of the slot empty top and bottom, and drawn square the glass stretc
 it 4/3 wide. This app shipped exactly that (a 96 x 96 PNG in the mdpi bucket) until
 the layout above was read.
 
+The artwork is drawn in `tools/icon/icon.svg` in a square 96x96 coordinate system
+and squashed to 72x96 by `tools/icon.sh` — so a circle in the SVG is a round circle
+on the glass, and the icon reads level next to the built-in apps. Third-party apps
+that ship a square icon, Recipe Lab for one, render 72x72 and look squat as a
+result: `FIT_CENTER` leaves a quarter of the slot empty.
+
 The two-line labels are literal newlines in the manifest's label —
 `'PlayMemories\nCamera Apps'` — not wrapping. Ours is one line, and fits.
 
