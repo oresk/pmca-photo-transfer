@@ -55,18 +55,35 @@ find_device() {
         return
     fi
 
+    local sony=()
     for dev in $(lsblk -lno NAME,FSTYPE | awk '$2=="vfat"{print $1}'); do
         vendor=$(udevadm info -q property -n "/dev/$dev" 2>/dev/null \
                  | sed -n 's/^ID_VENDOR_ID=//p')
-        if [ "$vendor" = "054c" ]; then
-            if [ -n "$found" ]; then
-                echo "two Sony volumes are connected: /dev/$found and /dev/$dev" >&2
-                echo "unplug one, or mount the right one by hand." >&2
-                exit 1
-            fi
-            found=$dev
-        fi
+        [ "$vendor" = "054c" ] && sony+=("/dev/$dev")
     done
+
+    # A body in mass storage mode offers two Sony volumes: the card and a
+    # ~1 MB internal memory for app data. Pick by content, not by luck: a card
+    # has DCIM/, and the internal one does not. Two volumes that both look like
+    # cards is the case worth refusing.
+    if [ "${#sony[@]}" -gt 1 ]; then
+        local cards=() mnt
+        for dev in "${sony[@]}"; do
+            mnt=$(udisksctl mount -b "$dev" -o ro 2>/dev/null | sed -n 's/.* at \(.*\)\.$/\1/p')
+            [ -n "$mnt" ] || continue
+            [ -d "$mnt/DCIM" ] && cards+=("$dev")
+            udisksctl unmount -b "$dev" >/dev/null 2>&1
+        done
+        if [ "${#cards[@]}" -gt 1 ]; then
+            echo "${#cards[@]} Sony volumes each contain a DCIM/ folder:" >&2
+            printf '   %s\n' "${cards[@]}" >&2
+            echo "unplug the ones that are not the camera you mean." >&2
+            exit 1
+        fi
+        [ "${#cards[@]}" -eq 1 ] && found=${cards[0]}
+    elif [ "${#sony[@]}" -eq 1 ]; then
+        found=${sony[0]}
+    fi
 
     if [ -z "$found" ]; then
         if ! lsusb | grep -q '054c:'; then
@@ -78,7 +95,7 @@ find_device() {
         fi
         exit 1
     fi
-    DEV="/dev/$found"
+    DEV="$found"
 }
 
 cmd_mount() {
