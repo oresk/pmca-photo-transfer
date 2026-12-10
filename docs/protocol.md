@@ -146,8 +146,8 @@ doing without a second person holding a phone. 640×480, ~26 KB.
 
 The simulator answers `/__dev/state`, `/__dev/scenario`, `/__dev/qr`. The camera
 app answers `/__dev/state`, `/__dev/mode`, `/__dev/press`, `/__dev/status` and
-`/__dev/wifi` **only while `PHOTOXFR/KEEPWIFI` exists on the card**, so a camera
-that is being used for pictures never exposes them. They exist so LCD states can
+`/__dev/wifi` **only while adb is enabled on the camera**, so a camera that is
+being used for pictures never exposes them. They exist so LCD states can
 be driven and photographed from a laptop instead of by pressing keys.
 
 ## The page's own assets

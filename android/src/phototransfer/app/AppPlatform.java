@@ -26,8 +26,7 @@ public final class AppPlatform implements Platform {
 
     // DOS 8.3, because the card's FUSE layer rejects anything longer with
     // ENOENT -- silently, from the app's point of view. "PHOTOTRANSFER" is 13
-    // characters and cost a debugging session: no log file, and the KEEPWIFI
-    // marker that deploy depends on could not be created either.
+    // characters and cost a debugging session: no log file at all.
     private static final String LOG_DIR = "PHOTOXFR";
     private static final String LOG_FILE = "LOG.TXT";
     /** the last mode, on the card: an install wipes app data, the card it does not */
@@ -117,7 +116,7 @@ public final class AppPlatform implements Platform {
             if (!logDirFailed) {
                 logDirFailed = true;
                 android.util.Log.w("phototransfer",
-                        "cannot create " + dir + " — card log and KEEPWIFI are dead");
+                        "cannot create " + dir + " — the card log is dead");
             }
             return;
         }
@@ -358,19 +357,11 @@ public final class AppPlatform implements Platform {
     }
 
     public int assetCacheSeconds() {
-        // A dev camera is redeployed constantly, and a 5-minute max-age hides
-        // every change behind a cache that survived even a reload. The same
-        // PHOTOXFR/KEEPWIFI marker that keeps the Wi-Fi up turns caching off, so
-        // what the browser shows is what was just installed.
-        try {
-            File card = cardRoot();
-            if (card != null && new File(new File(card, "PHOTOXFR"), "KEEPWIFI").isFile()) {
-                return 0;
-            }
-        } catch (Throwable e) {
-            // fall through to the normal value
-        }
-        return 300;
+        // Never cache the page's own assets. They are ~40 KB over a ~1 MB/s link,
+        // and a camera is redeployed constantly: a 5-minute max-age hides every
+        // change behind a cache that survives even a browser reload, which turns
+        // "did my fix work?" into a question about the browser instead of the app.
+        return 0;
     }
 
     public int throttleBps() {

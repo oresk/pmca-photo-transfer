@@ -74,9 +74,9 @@ file. Two consequences worth knowing:
 
 * on the hotspot, "whoever is on the network" is the phone that scanned the QR
   code; on a home Wi-Fi it is everyone on that Wi-Fi;
-* `/__dev/…` routes on the camera (drive the LCD from a laptop) only answer
-  while `PHOTOXFR/KEEPWIFI` exists on the card, so a camera being used for
-  pictures never exposes them.
+* `/__dev/…` routes on the camera (drive the LCD from a laptop) only answer while
+  adb is enabled on it, which is a deliberate thing somebody had to turn on, so a
+  camera being used for pictures never exposes them.
 
 No Sony device keys, firmware images or signing material are in this repository.
 
@@ -129,12 +129,12 @@ BASE=http://192.168.122.1:8080 tools/measure-thumbs.sh 130 32
 `camera.sh deploy` exists because of two measured quirks: installing while the app
 is in the foreground froze the camera twice, and `am start` of our own app is
 refused while the Sony launcher or our app is resumed — but starting *another*
-app is always allowed. It also writes `PHOTOXFR/KEEPWIFI` on the card, which
-keeps the Wi-Fi up when the app exits so the adb link survives; delete that file
-for normal behaviour. With it present the app also answers `/__dev/state`,
-`/__dev/mode`, `/__dev/press` and `/__dev/status`, so LCD states can be driven and
-photographed from a laptop instead of by pressing keys. See
-[docs/camera.md](docs/camera.md).
+app is always allowed. It refuses to install while the app is running, because
+installing over a live copy freezes the panel — see [docs/camera.md](docs/camera.md).
+The app leaves the camera's Wi-Fi alone when it exits (that is the camera's own
+setting, and an app cannot switch it back on), and it answers `/__dev/state`,
+`/__dev/mode`, `/__dev/press`, `/__dev/debug` and `/__dev/threads` whenever adb is
+enabled, so LCD states can be driven and photographed from a laptop.
 
 ## Layout
 

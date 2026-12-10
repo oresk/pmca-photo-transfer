@@ -189,8 +189,8 @@ is_our_app() {
 #     camera twice), and `am start` of phototransfer.app is refused while the
 #     Sony launcher or the app itself is resumed - but starting *another* app is
 #     always allowed. So: start OpenMemories Tweak, install, start our app.
-#   * leaving the app turns the Wi-Fi off, which would cut this very link.
-#     PHOTOXFR/KEEPWIFI on the card stops that.
+#   * leaving the app used to turn the Wi-Fi off; it no longer touches the radio,
+#     which is the camera's own setting (Tweak's "Enable Wifi" is permanent).
 cmd_deploy() {
     need_host deploy
     local out=${OUT:-/tmp/lcd.png}
@@ -211,13 +211,6 @@ cmd_deploy() {
     fi
     echo "device: $(adb_do shell dumpsys activity activities \
         | sed -n 's/.*mResumedActivity: HistoryRecord{[^ ]* \([^}]*\)}/\1/p')"
-
-    # Keep the camera's Wi-Fi (and therefore this adb link) alive when our app is
-    # pushed to the background by the next command -- otherwise the first thing
-    # deploy does is cut its own connection. Delete the marker afterwards for
-    # normal power behaviour (docs/camera.md).
-    adb_do shell "mkdir -p /mnt/sdcard/PHOTOXFR && echo on > /mnt/sdcard/PHOTOXFR/KEEPWIFI" \
-        >/dev/null 2>&1 || echo "warning: could not write PHOTOXFR/KEEPWIFI" >&2
 
     # get our app out of the foreground the only way that is allowed
     adb_do shell am start -n "$tweak" >/dev/null 2>&1 || true

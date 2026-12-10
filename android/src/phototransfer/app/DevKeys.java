@@ -6,9 +6,9 @@ import phototransfer.Router;
 
 /**
  * Dev-only routes on the camera's own server, so the LCD can be driven from a
- * laptop while the app is on the panel. Only answers when PHOTOXFR/KEEPWIFI exists
- * on the card — the same file that keeps the Wi-Fi up while developing — so a
- * camera that is being used to take pictures never exposes it.
+ * laptop while the app is on the panel. Only answers while adb is enabled on the
+ * camera, which is a deliberate thing somebody had to do on a body meant for
+ * development, so a camera being used for pictures never exposes them.
  *
  *   GET /__dev/state            where the panel is right now
  *   GET /__dev/mode?value=...   hotspot | network | ask-mode | ask-exit

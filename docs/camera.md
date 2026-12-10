@@ -413,28 +413,22 @@ of them, and only those need redoing.
 That turns a two-minute USB install cycle into a few seconds — but not for the
 first install, and not for changes to the Wi-Fi Direct code itself.
 
-#### Leaving the app turns the Wi-Fi off, which cuts the adb link
+#### Leaving the app leaves the Wi-Fi alone
 
-Correct in use, annoying while developing: `onPause` lowers the radio, so the
-moment you press MENU the camera disappears from the network and the next install
-has no channel. Put a file on the card to keep it up:
-
-```bash
-adb shell "echo on > /mnt/sdcard/PHOTOXFR/KEEPWIFI"   # keep Wi-Fi on exit
-adb shell "rm /mnt/sdcard/PHOTOXFR/KEEPWIFI"          # back to normal
-```
-
-The log then says `pause: keeping Wi-Fi on for development (PHOTOXFR/KEEPWIFI)`
-instead of `pause: stopping radio then server`.
+`onPause` stops the server and the mode's own radio work, and nothing else. It
+used to lower the radio, which cut the adb link — and, once "an app cannot switch
+Wi-Fi on" was measured, also left the camera off the network until Tweak was
+opened again. There is no marker file to opt out of that any more, because there
+is nothing to opt out of: the camera's Wi-Fi setting is the camera's, and
+OpenMemories Tweak calls its own switch a permanent connection.
 
 #### A dev camera serves the page uncached
 
-Assets normally carry `max-age=300`, which is right for a camera that will never
-change, and wrong for one that is redeployed every few minutes: a browser reload
-is *not* enough to pick up a new `app.js`, and you end up debugging a build you
-installed an hour ago. With `PHOTOXFR/KEEPWIFI` present, `assetCacheSeconds()`
-returns 0 and the page is served `no-cache`, so a reload always shows what was
-just installed. Delete the marker and the 5-minute cache comes back.
+Assets are served `no-cache`, always. A 5-minute `max-age` is right for a camera
+that never changes and wrong for one that is redeployed every few minutes — a
+browser reload is *not* enough to pick up a new `app.js`, and you end up
+debugging a build you installed an hour ago. The cost is ~40 KB over a ~1 MB/s
+link; the saving is not asking "is my fix in this build?" ever again.
 
 #### `am start` works only from some foreground apps
 
@@ -450,7 +444,7 @@ tools/camera.sh deploy --no-install
 ```
 
 The subcommand starts OpenMemories Tweak (which pauses our app and, with
-`PHOTOXFR/KEEPWIFI`, leaves the Wi-Fi up), installs, starts our app again, and saves
+installs, starts our app again, and saves
 `/tmp/lcd.png` plus `/tmp/lcd-glass.png` — the same screenshot stretched 1.338x so
 it matches the 66 x 37 mm panel instead of the 4:3 framebuffer. Nothing to press.
 
@@ -494,7 +488,7 @@ an app cannot switch it back on, `Fn` from hotspot to network left the camera
 with no Wi-Fi at all — the panel said "looking for a known Wi-Fi…" forever and
 the only cure was Tweak. Switching modes now touches nothing but its own mode;
 exactly one place switches the radio off, and that is `onPause` when the app is
-left (and not even then if `PHOTOXFR/KEEPWIFI` is on the card).
+left.
 
 Verified on the body, hotspot to network with no manual Wi-Fi step:
 

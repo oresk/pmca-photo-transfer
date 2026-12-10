@@ -6,7 +6,6 @@ import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.KeyEvent;
-import java.io.File;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -176,18 +175,16 @@ public class MainActivity extends Activity
     protected void onPause() {
         super.onPause();
         ticker.removeCallbacks(tick);
-        if (keepWifiForDev()) {
-            platform.log("pause: keeping Wi-Fi on for development (PHOTOXFR/KEEPWIFI)");
-        } else {
-            // Stop what we started, and nothing else. The camera's Wi-Fi is not
-            // ours: OpenMemories Tweak's "Enable Wifi" is described as a
-            // permanent connection, so an app that switched the radio off on the
-            // way out would silently undo the user's own setting -- and, since an
-            // app cannot switch it back on, leave the camera off the network
-            // until they went back into Tweak.
-            platform.log("pause: stopping the server (leaving Wi-Fi as the camera has it)");
-            stopRadio();
-        }
+        // Stop what we started, and nothing else. The camera's Wi-Fi is not ours:
+        // OpenMemories Tweak's "Enable Wifi" is described as a permanent
+        // connection, so an app that switched the radio off on the way out would
+        // silently undo the user's own setting -- and, since an app cannot switch
+        // it back on, leave the camera off the network until they went back into
+        // Tweak. There used to be a card file that opted out of switching the
+        // radio off; it was written when that seemed like a courtesy, and it is
+        // gone now that the courtesy is unconditional.
+        platform.log("pause: stopping the server (leaving Wi-Fi as the camera has it)");
+        stopRadio();
         stopServer();
         setAutoPowerOff(true);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -197,7 +194,7 @@ public class MainActivity extends Activity
      * Key handling is deliberately generous, because the scan codes differ
      * between bodies and we cannot look them up from here:
      *   MENU / trash / back   leave (restores Wi-Fi and auto-power-off, unless
-     *                         PHOTOXFR/KEEPWIFI exists on the card)
+     *                         adb is enabled)
      *   Fn                    ask to switch hotspot <-> network (centre = yes,
      *                         Fn again = no)
      *   centre                answer that question, retry a network search that
@@ -373,14 +370,9 @@ public class MainActivity extends Activity
      * with a cable or after turning Wi-Fi back on from the camera's own menu.
      * A file on the card says "leave it on":
      *
-     *     adb shell "echo > /mnt/sdcard/PHOTOXFR/KEEPWIFI"
-     *     adb shell "rm /mnt/sdcard/PHOTOXFR/KEEPWIFI"     # back to normal
+     *     (no marker file: the dev routes answer whenever adb is enabled)
      */
-    /** True while PHOTOXFR/KEEPWIFI is on the card: the dev routes answer then. */
-    boolean devMode() {
-        return keepWifiForDev();
-    }
-
+    /** True when adb is enabled on this camera: the dev routes answer then. */
     void post(Runnable r) {
         runOnUiThread(r);
     }
@@ -479,10 +471,17 @@ public class MainActivity extends Activity
         }
     }
 
-    private boolean keepWifiForDev() {
+    /**
+     * Are the dev routes worth answering? They drive the panel, dump thread
+     * stacks and press keys from a browser, which is not something a camera
+     * taking pictures should offer. There is no marker file any more: the honest
+     * gate is the one somebody had to turn on deliberately for this kind of work
+     * in the first place -- adb, which OpenMemories Tweak enables.
+     */
+    boolean devMode() {
         try {
-            File card = platform.cardRoot();
-            return card != null && new File(new File(card, "PHOTOXFR"), "KEEPWIFI").isFile();
+            return android.provider.Settings.Secure.getInt(getContentResolver(),
+                    android.provider.Settings.Secure.ADB_ENABLED, 0) == 1;
         } catch (Throwable e) {
             return false;
         }

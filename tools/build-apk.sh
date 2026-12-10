@@ -76,8 +76,8 @@ done
 
 # The card's FUSE layer accepts DOS 8.3 names only, and it fails with ENOENT --
 # which from the app is indistinguishable from "the card is not there". A card
-# directory called PHOTOTRANSFER (13 characters) therefore shipped once: no log
-# file, and the KEEPWIFI marker the deploy script depends on could not exist.
+# directory called PHOTOTRANSFER (13 characters) therefore shipped once and
+# quietly produced no log file at all.
 CARD_DIR=$(sed -n 's/.*LOG_DIR = "\([^"]*\)".*/\1/p' "$ROOT/android/src/phototransfer/app/AppPlatform.java")
 if [ -z "$CARD_DIR" ]; then
   echo "could not read LOG_DIR from AppPlatform.java" >&2
