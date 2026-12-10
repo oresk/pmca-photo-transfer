@@ -17,8 +17,14 @@
 # here: the camera never validates a certificate chain, it only compares digests.
 set -euo pipefail
 
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
 JAVA_HOME=${JAVA_HOME:-$HOME/toolchains/jdk17}
-KEYSTORE=${ANDROID_KEYSTORE:-$HOME/.keys/photo-transfer-release.keystore}
+
+# Same directory and naming as tools/build-apk.sh: one canonical place for keys,
+# inside the checkout and gitignored, so the key this writes is the key that
+# build looks for. -dev.keystore is the disposable one build-apk.sh mints for a
+# camera on your desk; this script makes the one that signs releases.
+KEYSTORE=${ANDROID_KEYSTORE:-$ROOT/.keys/photo-transfer-release.keystore}
 ALIAS=${ANDROID_KEY_ALIAS:-phototransfer}
 # 10 000 days: the key must outlive the app, and an expired certificate cannot
 # sign a replacement.
@@ -95,9 +101,15 @@ Now, in this order:
     that a downloaded APK came from you
       apksigner verify --print-certs dist/photo-transfer.apk
 
-Build a release with it:
+Build a release with it -- either name it for this shell:
 
-  ANDROID_KEYSTORE=$KEYSTORE tools/build-apk.sh
+  ANDROID_KEYSTORE=.keys/photo-transfer-release.keystore tools/build-apk.sh
+
+or, better, put both the path and the digest in tools/local.conf so every build
+uses it and a build with any other key fails instead of publishing:
+
+  RELEASE_KEYSTORE=.keys/photo-transfer-release.keystore
+  EXPECTED_CERT_SHA256=$DIGEST
 
 Not a secret, and safe to share: an APK's certificate contains only the CN/O/C
 above and the public key.

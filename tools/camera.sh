@@ -38,19 +38,47 @@ need_host() {
     fi
 }
 
-# Does the camera's card exist on this machine's USB bus?
+# Which block device is the camera's card? The USB vendor id is the honest
+# answer: 054c is Sony, so a card reader and a USB stick plugged in at the same
+# time cannot make this mirror the wrong volume. Anything that is not a Sony
+# volume is not a candidate at all.
 find_device() {
-    if ! lsusb | grep -q '054c:'; then
-        echo "no Sony camera on the bus." >&2
-        echo "on the camera: MENU -> Setup -> USB Connection -> Mass Storage, camera on, then plug in" >&2
+    local dev vendor found=""
+
+    if ! command -v udevadm >/dev/null 2>&1; then
+        # no udev to ask, so there is nothing to check the vendor against: use the
+        # only vfat volume and say out loud that it was a guess
+        DEV=$(lsblk -lno NAME,FSTYPE | awk '$2=="vfat"{print "/dev/"$1; exit}')
+        [ -n "${DEV:-}" ] || { echo "no vfat volume appeared" >&2; exit 1; }
+        echo "warning: udevadm not found, so $DEV was picked without checking" >&2
+        echo "         that it is the camera's card and not another disk" >&2
+        return
+    fi
+
+    for dev in $(lsblk -lno NAME,FSTYPE | awk '$2=="vfat"{print $1}'); do
+        vendor=$(udevadm info -q property -n "/dev/$dev" 2>/dev/null \
+                 | sed -n 's/^ID_VENDOR_ID=//p')
+        if [ "$vendor" = "054c" ]; then
+            if [ -n "$found" ]; then
+                echo "two Sony volumes are connected: /dev/$found and /dev/$dev" >&2
+                echo "unplug one, or mount the right one by hand." >&2
+                exit 1
+            fi
+            found=$dev
+        fi
+    done
+
+    if [ -z "$found" ]; then
+        if ! lsusb | grep -q '054c:'; then
+            echo "no Sony camera on the bus." >&2
+            echo "on the camera: MENU -> Setup -> USB Connection -> Mass Storage, camera on, then plug in" >&2
+        else
+            echo "the camera is on the bus but no vfat volume of its own appeared" >&2
+            echo "(is it in Mass Storage mode, with a card in it?)" >&2
+        fi
         exit 1
     fi
-    DEV=$(lsblk -lno NAME,FSTYPE | awk '$2=="vfat"{print "/dev/"$1; exit}')
-    if [ -z "${DEV:-}" ]; then
-        echo "the camera is connected but no vfat card appeared" >&2
-        echo "(is the camera in Mass Storage mode, with a card in it?)" >&2
-        exit 1
-    fi
+    DEV="/dev/$found"
 }
 
 cmd_mount() {
@@ -65,7 +93,8 @@ cmd_mount() {
     echo "== mirroring into $HERE/cards/real (read-only, nothing is written back)"
     mkdir -p "$HERE/cards/real"
     rsync -a --info=progress2 \
-        --exclude 'AVF_INFO' --exclude 'PHOTOTRANSFER' --exclude 'RECIPLAB' \
+        --exclude 'AVF_INFO' --exclude 'PHOTOTRANSFER' \
+        --exclude 'RECIPLAB' --exclude 'RECIPES' --exclude 'PROFILES.TXT' \
         --exclude 'TWEAKLOG.TXT' \
         "$MOUNT"/ "$HERE/cards/real"/
 
@@ -127,23 +156,45 @@ cmd_deploy() {
     local tweak="com.github.ma1co.openmemories.tweak/.MainActivity"
     local app="phototransfer.app/.MainActivity"
 
+    # This body powers itself off after about a minute of being idle and drops
+    # off the network while it does, so no adb call may block forever: each one
+    # is bounded, and the two that the camera is fussy about are retried.
+    adb_do() { timeout 120 adb -s "$HOST" "$@"; }
+
     adb connect "$HOST" >/dev/null 2>&1 || true
-    adb -s "$HOST" wait-for-device
-    echo "device: $(adb -s "$HOST" shell dumpsys activity activities \
+    if ! timeout 60 adb -s "$HOST" wait-for-device; then
+        echo "the camera did not answer on $HOST within 60 s." >&2
+        echo "check that the adb daemon is on and the address is right:" >&2
+        echo "  adb connect $HOST && adb devices" >&2
+        exit 1
+    fi
+    echo "device: $(adb_do shell dumpsys activity activities \
         | sed -n 's/.*mResumedActivity: HistoryRecord{[^ ]* \([^}]*\)}/\1/p')"
 
     # get our app out of the foreground the only way that is allowed
-    adb -s "$HOST" shell am start -n "$tweak" >/dev/null 2>&1 || true
+    adb_do shell am start -n "$tweak" >/dev/null 2>&1 || true
     sleep 2
 
     if [ "${1:-}" != "--no-install" ]; then
-        adb -s "$HOST" install -r "$HERE/dist/photo-transfer.apk" | tail -1
+        timeout 300 adb -s "$HOST" install -r "$HERE/dist/photo-transfer.apk" | tail -1
     fi
 
-    adb -s "$HOST" shell am start -n "$app" >/dev/null 2>&1 || true
+    local tries=0
+    until adb_do shell am start -n "$app" >/dev/null 2>&1 || [ "$tries" -ge 2 ]; do
+        tries=$((tries + 1))
+        echo "   starting the app again (try $((tries + 1)))"
+        sleep 3
+    done
     sleep 6
 
-    curl -s -m 20 -o "$out" "http://${HOST%:*}:8080/api/shot"
+    # the server needs a moment to bind its port; the shot is the point of the
+    # exercise, so ask more than once before giving up
+    tries=0
+    until curl -sf -m 20 -o "$out" "http://${HOST%:*}:8080/api/shot"; do
+        tries=$((tries + 1))
+        [ "$tries" -ge 3 ] && { echo "no screenshot from http://${HOST%:*}:8080/api/shot" >&2; exit 1; }
+        sleep 3
+    done
     if command -v convert >/dev/null 2>&1; then
         # 856x480 = 66x37 mm, the glass as the eye sees it
         convert "$out" -resize '856x480!' "${out%.png}-glass.png"

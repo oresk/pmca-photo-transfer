@@ -13,10 +13,18 @@ CAMERA_BASE=http://192.168.122.1:8080
 # The key that signs a release, if you made one with tools/make-signing-key.sh.
 # .keys/ is gitignored, so a fork can keep its own key in the same place without
 # either side seeing the other's. A relative path is from the repo root.
-# Setting ANDROID_KEYSTORE in the environment overrides this line.
+# Anything named RELEASE_* here can be overridden per call by the corresponding
+# ANDROID_* variable (ANDROID_KEYSTORE, ANDROID_KEYSTORE_PASSWORD,
+# EXPECTED_CERT_SHA256): a sourced file must never shadow the environment.
 # RELEASE_KEYSTORE=.keys/photo-transfer-release.keystore
 
 # Optional: the password for that key, for unattended builds. Plaintext in a
 # 600, gitignored file: convenient on your own laptop, wrong on a shared one.
 # Leave it out and build-apk.sh asks.
-# ANDROID_KEYSTORE_PASSWORD='...'
+# RELEASE_KEYSTORE_PASSWORD='...'
+
+# The digest of the certificate that may sign a release: build-apk.sh compares
+# every build against it and deletes the APK if it does not match, so a build
+# with the disposable development key cannot be published by accident. Copy it
+# from the output of tools/make-signing-key.sh.
+# RELEASE_CERT_SHA256=82:5D:D1:09:...

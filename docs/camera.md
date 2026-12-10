@@ -21,11 +21,11 @@ and the checklist below is what to re-check after every change.
    the computer's `Task completed successfully`, not by the camera's screen.
 5. Unplug, power-cycle, then `MENU → Application → Application List → Photo Transfer`.
 
-The APK is signed with `~/.keys/photo-transfer.keystore`, generated on first build
-with a throwaway password (`photo-transfer-dev`). **Keep it**: an install signed
-with another key cannot replace this one — the app would have to be removed first.
-For a build you hand to other people, make a real key: see
-[Signing and releasing](#signing-and-releasing) below.
+The APK is signed with `.keys/photo-transfer-dev.keystore`, created on the first
+build with whatever password you type for it. It is disposable, but **keep it
+anyway**: an install signed with another key cannot replace this one — the app
+would have to be removed first. For a build you hand to other people, make a real
+key instead: see [Signing and releasing](#signing-and-releasing) below.
 
 > **Upgrading from an early build:** those were installed as `camweb.app` under a
 > different signer. Uninstall that one from *Application List* first; Android
@@ -42,8 +42,8 @@ it can take the next one. Two keys exist in practice:
 | | development | release |
 |---|---|---|
 | made by | `tools/build-apk.sh`, on first build | `tools/make-signing-key.sh`, once, on purpose |
-| where | `~/.keys/photo-transfer.keystore` | `~/.keys/photo-transfer-release.keystore` |
-| password | `photo-transfer-dev` | yours, in a password manager |
+| where | `.keys/photo-transfer-dev.keystore` | `.keys/photo-transfer-release.keystore` |
+| password | whatever you typed on first build | yours, in a password manager |
 | for | a camera on your desk | an APK other people install |
 
 ```bash
@@ -62,7 +62,9 @@ something signed with the disposable key by accident. A path named explicitly in
 the environment or in `local.conf` is never created: a typo there would otherwise
 mint a new key, and a build signed with it can never replace an install.
 
-Add `ANDROID_KEYSTORE_PASSWORD=…` to the same file and builds are unattended.
+Add `RELEASE_KEYSTORE_PASSWORD=…` to the same file and builds are unattended
+(the `RELEASE_` names exist so that `ANDROID_KEYSTORE_PASSWORD=… tools/build-apk.sh`
+on a command line still wins over the file).
 That is a plaintext password in a file that is only as safe as the account it
 belongs to (`600`, gitignored) — fine for one person's laptop, not something to
 copy into a shared machine. Leaving it out costs one prompt per build.

@@ -24,8 +24,21 @@ wrong one:
 
 ```bash
 RELEASE_KEYSTORE=.keys/photo-transfer-release.keystore
-ANDROID_KEYSTORE_PASSWORD='…'      # optional: without it, each build asks
+RELEASE_KEYSTORE_PASSWORD='…'      # optional: without it, each build asks
+RELEASE_CERT_SHA256=82:5D:D1:…     # the digest make-signing-key.sh printed
 ```
+
+The `RELEASE_` prefix is not decoration: a sourced file that assigns the same
+name the environment uses silently overrides the caller, so `ANDROID_KEYSTORE=…
+tools/build-apk.sh` would be ignored. Local settings live under `RELEASE_*`, the
+environment names stay `ANDROID_*` / `EXPECTED_CERT_SHA256`, and the environment
+wins.
+
+That last line is the positive check: `tools/build-apk.sh` compares the
+certificate it just signed with against it, and on a mismatch **deletes the APK**
+and fails, rather than leaving a wrongly-signed artifact in `dist/` for somebody
+to publish. Do not rely on remembering a digest — this is the guard that makes
+"built with the disposable key" impossible to publish by accident.
 
 Back `.keys/photo-transfer-release.keystore` up somewhere that is not this
 laptop. It is the only file here whose loss costs somebody an uninstall.

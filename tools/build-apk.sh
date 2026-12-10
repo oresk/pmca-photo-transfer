@@ -52,9 +52,14 @@ case "${ANDROID_KEYSTORE:-}" in
   *) ANDROID_KEYSTORE="$ROOT/$ANDROID_KEYSTORE" ;;
 esac
 
-KEYSTORE=${ANDROID_KEYSTORE:-$ROOT/.keys/photo-transfer.keystore}
+KEYSTORE=${ANDROID_KEYSTORE:-$ROOT/.keys/photo-transfer-dev.keystore}
 ALIAS=${ANDROID_KEY_ALIAS:-phototransfer}
-KEYPASS=${ANDROID_KEYSTORE_PASSWORD:-}
+
+# Same rule as the keystore path: local.conf names things RELEASE_* so that
+# sourcing it cannot overwrite what the caller put in the environment. Every
+# ANDROID_* variable here is the one you would expect to win on a command line.
+KEYPASS=${ANDROID_KEYSTORE_PASSWORD:-${RELEASE_KEYSTORE_PASSWORD:-}}
+EXPECTED_CERT_SHA256=${EXPECTED_CERT_SHA256:-${RELEASE_CERT_SHA256:-}}
 
 # apksigner is a shell wrapper that calls `java` from PATH, so JAVA_HOME alone is
 # not enough (the same trap Recipe Lab documents)
@@ -83,6 +88,9 @@ fi
 
 rm -rf "$OUT"
 mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/assets" "$OUT/gen"
+# apksigner does not create parent directories and dist/ is gitignored, so this
+# has to happen before the sign step: on a fresh clone it does not exist yet
+mkdir -p "$ROOT/dist"
 
 # the web UI is the same folder the simulator serves
 cp -r "$ROOT/web/." "$OUT/assets/"
@@ -163,7 +171,30 @@ export KEYPASS
   --v1-signing-enabled true --v2-signing-enabled false --v3-signing-enabled false \
   --out "$ROOT/dist/photo-transfer.apk" "$OUT/app.aligned.apk"
 
-mkdir -p "$ROOT/dist"
 echo
+# The digest is what decides whether this APK can ever replace an installed one,
+# so compare it against what the signer was supposed to be instead of trusting
+# that the build picked the right key. EXPECTED_CERT_SHA256 comes from
+# tools/local.conf; unset means "no claim to check", fine for a local build and
+# not fine for anything published.
+CERT=$("$BT/apksigner" verify --print-certs "$ROOT/dist/photo-transfer.apk" \
+  | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)
+fingerprint() { printf '%s' "$1" | tr -d ':' | tr 'A-F' 'a-f'; }
+
+if [ -n "${EXPECTED_CERT_SHA256:-}" ]; then
+  if [ "$(fingerprint "$EXPECTED_CERT_SHA256")" != "$(fingerprint "$CERT")" ]; then
+    rm -f "$ROOT/dist/photo-transfer.apk"
+    echo >&2
+    echo "signed with the WRONG key:" >&2
+    echo "  expected $(fingerprint "$EXPECTED_CERT_SHA256")" >&2
+    echo "  got      $(fingerprint "$CERT")" >&2
+    echo "The APK is deleted rather than left in dist/ to be published by mistake." >&2
+    echo "Check RELEASE_KEYSTORE in tools/local.conf, and that .keys/ holds the" >&2
+    echo "key with that digest." >&2
+    exit 1
+  fi
+  echo "signed with the expected key: $(fingerprint "$CERT")"
+fi
+
 echo "built $(du -h "$ROOT/dist/photo-transfer.apk" | cut -f1)  ->  dist/photo-transfer.apk"
-"$BT/apksigner" verify --print-certs "$ROOT/dist/photo-transfer.apk" | head -4
+echo "certificate SHA-256: $(fingerprint "${CERT:-unknown}")"
