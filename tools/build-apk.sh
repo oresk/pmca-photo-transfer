@@ -12,6 +12,15 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+
+# per-machine values -- the keystore *path*, never its password. tools/local.conf
+# is gitignored (copy tools/local.conf.example), so one developer's release key
+# is the default for their builds without ever being named in the repository.
+if [ -f "$ROOT/tools/local.conf" ]; then
+  # shellcheck disable=SC1091
+  . "$ROOT/tools/local.conf"
+fi
+
 JAVA_HOME=${JAVA_HOME:-$HOME/toolchains/jdk17}
 SDK=${ANDROID_SDK:-${ANDROID_HOME:-$HOME/Android/Sdk}}
 BT="$SDK/build-tools/30.0.3"
@@ -27,6 +36,10 @@ OUT="$ROOT/out/apk"
 #   ANDROID_KEYSTORE=/path/to/photo-transfer-release.keystore
 #   ANDROID_KEYSTORE_PASSWORD=...   (or you will be prompted)
 #   ANDROID_KEY_ALIAS=phototransfer
+# an explicitly named keystore is never created: a typo would otherwise mint a
+# new key and sign a release that can never replace an install
+KEYSTORE_EXPLICIT=0
+[ -n "${ANDROID_KEYSTORE:-}" ] && KEYSTORE_EXPLICIT=1
 KEYSTORE=${ANDROID_KEYSTORE:-$HOME/.keys/photo-transfer.keystore}
 ALIAS=${ANDROID_KEY_ALIAS:-phototransfer}
 KEYPASS=${ANDROID_KEYSTORE_PASSWORD:-}
@@ -79,8 +92,16 @@ cp "$OUT/dex/classes.dex" "$OUT/"
 "$BT/zipalign" -f 4 "$OUT/app.unsigned.apk" "$OUT/app.aligned.apk"
 
 echo "== sign"
+if [ ! -f "$KEYSTORE" ] && [ "$KEYSTORE_EXPLICIT" = 1 ]; then
+  echo "ANDROID_KEYSTORE names $KEYSTORE, which does not exist." >&2
+  echo "Refusing to create one there: a new key cannot upgrade an install." >&2
+  echo "If you meant to make a release key, run tools/make-signing-key.sh." >&2
+  exit 1
+fi
+
 if [ ! -f "$KEYSTORE" ]; then
-  # No key yet: this is a development build for a camera you own, so make one.
+  # No key at all and nobody named one: this is a development build for a camera
+  # you own, so make a disposable one.
   # For anything you publish, run tools/make-signing-key.sh once instead and
   # keep that key backed up.
   mkdir -p "$(dirname "$KEYSTORE")"

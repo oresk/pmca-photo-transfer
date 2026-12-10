@@ -48,9 +48,19 @@ it can take the next one. Two keys exist in practice:
 
 ```bash
 tools/make-signing-key.sh            # prompts twice, writes nothing until both match
-ANDROID_KEYSTORE=~/.keys/photo-transfer-release.keystore tools/build-apk.sh
+
+# once, in tools/local.conf (gitignored): only the path, never the password
+ANDROID_KEYSTORE=$HOME/.keys/photo-transfer-release.keystore
+
+tools/build-apk.sh                   # asks for the password
 apksigner verify --print-certs dist/photo-transfer.apk
 ```
+
+`build-apk.sh` sources `tools/local.conf`, so after that line the release key is
+what every build uses — no environment variable to forget, and no way to publish
+something signed with the disposable key by accident. A path named explicitly in
+the environment or in `local.conf` is never created: a typo there would otherwise
+mint a new key, and a build signed with it can never replace an install.
 
 `make-signing-key.sh` refuses to overwrite an existing keystore, refuses a
 password under 12 characters, writes the file `600`, keeps the password out of

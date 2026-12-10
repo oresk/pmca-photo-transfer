@@ -9,3 +9,8 @@ CAMERA_HOST=192.168.122.1:5555
 
 # The page as the camera serves it, for `tools/measure-thumbs.sh`.
 CAMERA_BASE=http://192.168.122.1:8080
+
+# The key that signs a release, if you made one with tools/make-signing-key.sh.
+# Only the path belongs here -- the password is asked for at build time and
+# belongs in a password manager, not in a file.
+# ANDROID_KEYSTORE=$HOME/.keys/photo-transfer-release.keystore
