@@ -33,6 +33,16 @@ from datetime import datetime, timedelta
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
+# exiftool is not optional: it is what puts the Exif thumbnail, the orientation
+# and the timestamps into the synthetic files, and the whole point of the card is
+# that the app can find those without decoding anything.
+if shutil.which("exiftool") is None:
+    sys.stderr.write(
+        "make-fake-card.py needs exiftool to write Exif into the synthetic files.\n"
+        "  Debian/Ubuntu:  sudo apt install libimage-exiftool-perl\n"
+        "  macOS:          brew install exiftool\n")
+    raise SystemExit(1)
+
 MAKE = "SONY"
 MODEL = "ILCE-6000"
 

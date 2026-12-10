@@ -2,6 +2,8 @@
 
 Photos from the camera, in the phone's browser.
 
+![ci](https://github.com/oresk/pmca-photo-transfer/actions/workflows/ci.yml/badge.svg)
+
 A small app for Sony α6000-era cameras (any body that runs PlayMemories Camera
 Apps) that turns the camera into a web server. Open `http://192.168.122.1:8080/`
 on the phone — no app, no store, no iOS/Android anything — scroll the grid, tap a
@@ -90,18 +92,24 @@ tools/setup-toolchain.sh     # JDK 17 + Android build-tools + API 10, no root, ~
 tools/dev.sh                 # fake card → build → serve on :8080
 ```
 
+The fake card needs `python3-pillow` for the pictures and `exiftool` for the Exif
+(thumbnail, orientation, timestamps) — the app finds those without decoding, so a
+card without them would test nothing.
+
 Then open <http://localhost:8080/> (desktop or phone-on-LAN), or copy the
 `phone http://…` line it prints into the phone's browser.
 
+| | |
+|---|---|
 | a card to work against | `tools/make-fake-card.py --out cards/dev` — synthetic, for the edge cases: `.ARW` previews in both IFD0 and a SubIFD, MP4/AVCHD clips, decoys |
 | **the real thing** | `tools/camera.sh mount` mirrors a real card into `cards/real`, then `tools/run-host.sh --card cards/real` — 260 files, 130 RAW+JPEG pairs, as the app was developed against |
 | the link | `--kbps 8000 --latency 60` by default — the camera's real speed. `--kbps 0` for UI work, `--kbps 200` to feel what 3G-era slow is like |
 | camera states | `/__dev/scenario?name=fail`, `empty`, `slow`, `fast`, `reset` |
 | the QR code | `/__dev/qr?ssid=…&pass=…` renders the exact SVG the LCD draws; scan it with the phone |
 | what the camera sees | `tools/run-host.sh --check` prints the index and dumps every preview it can extract |
-| did I break it | `tools/check.sh` — 33 assertions across the whole protocol |
+| did I break it | `tools/check.sh` — 38 assertions across the whole protocol |
 | the page's own logic | `node --test tools/test-web.mjs` — the pure half of `web/`, no browser |
-| the APK | `tools/build-apk.sh` → `dist/photo-transfer.apk` (80 KB, v1-signed, minSdk 10) |
+| the APK | `tools/build-apk.sh` → `dist/photo-transfer.apk` (88 KB, v1-signed, minSdk 10) |
 | a release key | `tools/make-signing-key.sh` once, then `ANDROID_KEYSTORE=… tools/build-apk.sh` — see [docs/camera.md](docs/camera.md#signing-and-releasing) |
 | publishing | [docs/release.md](docs/release.md) — version, checks, signed tag, APK + digests |
 
@@ -127,10 +135,11 @@ BASE=http://192.168.122.1:8080 tools/measure-thumbs.sh 130 32
 ```
 
 `camera.sh deploy` exists because of two measured quirks: installing while the app
-is in the foreground froze the camera twice, and `am start` of our own app is
-refused while the Sony launcher or our app is resumed — but starting *another*
-app is always allowed. It refuses to install while the app is running, because
-installing over a live copy freezes the panel — see [docs/camera.md](docs/camera.md).
+is **running** freezes the panel (twice is enough), and `am start` of our own app
+is refused while the Sony launcher or our app is resumed — but starting *another*
+app is always allowed, which is how the install gets the app out of the way. It
+refuses to install over a running copy and says which command stops it — see
+[docs/camera.md](docs/camera.md).
 The app leaves the camera's Wi-Fi alone when it exits (that is the camera's own
 setting, and an app cannot switch it back on), and it answers `/__dev/state`,
 `/__dev/mode`, `/__dev/press`, `/__dev/debug` and `/__dev/threads` whenever adb is

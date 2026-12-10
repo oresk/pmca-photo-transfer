@@ -20,9 +20,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # tools/make-fake-card.py draws the synthetic card with Pillow
-      - name: pillow
-        run: python3 -m pip install --quiet pillow
+      # tools/make-fake-card.py draws the synthetic card with Pillow, and writes
+      # the Exif (thumbnail, orientation, timestamps) the checks depend on with
+      # exiftool. Without it the card generates without Exif and eight checks fail
+      # for reasons that have nothing to do with the code.
+      - name: test-card dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libimage-exiftool-perl
+          python3 -m pip install --quiet pillow
 
       # compiles core/ against the camera's own API level (android-10), which is
       # the whole point of the platform pin: a stray java.nio.file fails here
