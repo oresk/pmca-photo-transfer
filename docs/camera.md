@@ -403,6 +403,13 @@ adb install -r dist/photo-transfer.apk
 adb logcat -s phototransfer
 ```
 
+Its settings are **permanent**: Tweak writes them into `Backup.bin`, the camera
+restores that at boot, and the app can be removed afterwards without losing them.
+Measured after a reboot, with Tweak not running: the camera came back on the same
+access point by itself and both daemons were listening (port 5555 `device` in
+`adb devices`, port 23 open). A factory reset or a firmware update may clear some
+of them, and only those need redoing.
+
 That turns a two-minute USB install cycle into a few seconds — but not for the
 first install, and not for changes to the Wi-Fi Direct code itself.
 
@@ -470,6 +477,15 @@ the honest thing the app can do is say so on the LCD instead of reporting "no
 networks saved" (which is what it used to say, and it sends people hunting for a
 setting that is already correct).
 
+### Never switch the radio off on the way out either
+
+OpenMemories Tweak calls its Wi-Fi checkbox a *permanent* connection to the access
+point, and it lives in `Backup.bin`, so the camera comes back on the network after
+a reboot on its own. An app that switched the radio off when it was left was
+therefore silently undoing the user's own setting — and, since an app cannot
+switch it back on, the camera then stayed off the network until Tweak was opened
+again. Leaving the app now stops the server and nothing else.
+
 ### Never switch the radio off to change mode
 
 Hotspot mode hands the radio to Sony's `DirectManager`; station mode asks the
@@ -515,10 +531,20 @@ away when the app's first frame is drawn — and the app's UI thread is parked i
     at android.view.ViewRoot.draw(ViewRoot.java:1456)
 ```
 
-so that frame never comes. The trigger is installing the APK **while the app is in
-the foreground**, which is the quirk recorded in [Install](#install) — and it is
-why `tools/camera.sh deploy` starts OpenMemories Tweak first, and now refuses to
-install at all if `phototransfer.app` is still the resumed activity.
+so that frame never comes. The trigger is installing the APK **while the app is
+running** — foreground or background makes no difference, and pushing it out of
+the foreground first is not enough (measured twice). `tools/camera.sh deploy`
+therefore refuses to install while the process exists and says what to do instead:
+
+```
+$ tools/camera.sh deploy
+refusing to install: phototransfer.app is running (pid 1619).
+  tools/camera.sh reboot            # then run deploy again
+  tools/camera.sh deploy --force    # install anyway, then reboot
+```
+
+A boot takes a few minutes on this body, so `camera.sh reboot` polls for up to
+five and reports when the camera is back.
 
 Recovery without the battery:
 

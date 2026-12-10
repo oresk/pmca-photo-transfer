@@ -179,9 +179,14 @@ public class MainActivity extends Activity
         if (keepWifiForDev()) {
             platform.log("pause: keeping Wi-Fi on for development (PHOTOXFR/KEEPWIFI)");
         } else {
-            platform.log("pause: stopping radio then server");
+            // Stop what we started, and nothing else. The camera's Wi-Fi is not
+            // ours: OpenMemories Tweak's "Enable Wifi" is described as a
+            // permanent connection, so an app that switched the radio off on the
+            // way out would silently undo the user's own setting -- and, since an
+            // app cannot switch it back on, leave the camera off the network
+            // until they went back into Tweak.
+            platform.log("pause: stopping the server (leaving Wi-Fi as the camera has it)");
             stopRadio();
-            radioOff();
         }
         stopServer();
         setAutoPowerOff(true);
@@ -525,30 +530,6 @@ public class MainActivity extends Activity
             hotspot = new DirectHotspot(this, platform, this, wifiAgent);
             hotspot.start();
         }
-    }
-
-    /**
-     * The one place the radio is switched off. Switching modes must not do it:
-     * this body refuses to let an app turn Wi-Fi back on, so a mode switch that
-     * toggled it would leave the next mode with no radio at all.
-     */
-    private void radioOff() {
-        if (wifiAgent == null) {
-            return;
-        }
-        wifiAgent.worker.post(new Runnable() {
-            public void run() {
-                try {
-                    android.net.wifi.WifiManager w = (android.net.wifi.WifiManager)
-                            getSystemService(android.content.Context.WIFI_SERVICE);
-                    if (w != null) {
-                        w.setWifiEnabled(false);
-                    }
-                } catch (Throwable e) {
-                    platform.log("turning Wi-Fi off failed: " + e);
-                }
-            }
-        });
     }
 
     private void stopRadio() {

@@ -159,6 +159,15 @@ cmd_log() {
     echo "no cable?  http://<camera-address>:8080/api/log?lines=$lines"
 }
 
+# A running copy is the problem, foreground or not: pushing the app out of the
+# foreground and installing behind it froze the panel twice, so the check is the
+# process, not the resumed activity.
+app_pid() {
+    timeout 20 adb -s "$HOST" shell ps 2>/dev/null \
+        | tr -d '\r' \
+        | awk '$NF ~ /^phototransfer[.]app$/ {print $2; exit}'
+}
+
 resumed_activity() {
     timeout 20 adb -s "$HOST" shell dumpsys activity activities 2>/dev/null \
         | tr -d '\r' \
@@ -221,15 +230,15 @@ cmd_deploy() {
         # is the measured cause of the freezes in docs/camera.md, so the app is
         # pushed out of the way first, and the install refuses to proceed if it
         # is still there.
-        if is_our_app "$(resumed_activity)"; then
-            echo "== our app is in the foreground; moving it out before installing"
-            adb_do shell am start -n "$tweak" >/dev/null 2>&1 || true
-            sleep 3
-            if is_our_app "$(resumed_activity)"; then
-                echo "refusing to install: phototransfer.app is still the resumed activity." >&2
-                echo "Leave the app on the camera (MENU -> centre) and run this again." >&2
-                exit 1
-            fi
+        pid=$(app_pid)
+        if [ -n "$pid" ] && [ "${1:-}" != "--force" ]; then
+            echo "refusing to install: phototransfer.app is running (pid $pid)." >&2
+            echo "Installing over a running copy freezes the panel -- the system's" >&2
+            echo "black \"starting\" window stays up and no key reaches the app." >&2
+            echo >&2
+            echo "  tools/camera.sh reboot      # then run deploy again" >&2
+            echo "  tools/camera.sh deploy --force   # install anyway, then reboot" >&2
+            exit 1
         fi
         timeout 300 adb -s "$HOST" install -r "$HERE/dist/photo-transfer.apk" | tail -1
     fi
@@ -266,10 +275,21 @@ cmd_reboot() {
     need_host reboot
     echo "rebooting the camera (try this before the battery)"
     timeout 30 adb -s "$HOST" reboot 2>&1 | tail -2 || true
-    sleep 10
-    timeout 120 adb -s "$HOST" wait-for-device \
-        && echo "back: $(resumed_activity)" \
-        || echo "did not come back within two minutes; the battery is next"
+
+    # A boot takes minutes on this body, and adb may answer "offline" from its own
+    # cache before adbd is listening, so poll for the state rather than trusting
+    # a single wait.
+    echo "waiting for it to come back (up to 5 minutes)..."
+    for i in $(seq 1 60); do
+        sleep 5
+        timeout 5 adb connect "$HOST" >/dev/null 2>&1 || true
+        if timeout 5 adb devices 2>/dev/null | tr -d '\r' | grep -q "^${HOST}[[:space:]]*device$"; then
+            echo "back after about $((i * 5)) s: $(resumed_activity)"
+            return 0
+        fi
+    done
+    echo "not back after 5 minutes; the battery is next" >&2
+    return 1
 }
 
 case "${1:-}" in
