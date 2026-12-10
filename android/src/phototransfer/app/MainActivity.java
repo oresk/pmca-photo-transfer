@@ -52,6 +52,12 @@ public class MainActivity extends Activity
     private TextView passLabel;
     private TextView password;
     private TextView footer;
+    private android.view.View dbg;
+    private TextView dbgRequests;
+    private TextView dbgClients;
+    private TextView dbgUptime;
+    private TextView dbgPort;
+    private boolean debugOn;
     private ImageView qr;
     private TextView qrLabel;
     private TextView qrUrl;
@@ -106,6 +112,11 @@ public class MainActivity extends Activity
         password = (TextView) findViewById(R.id.password);
         qrUrl = (TextView) findViewById(R.id.qr_url);
         footer = (TextView) findViewById(R.id.footer);
+        dbg = findViewById(R.id.dbg);
+        dbgRequests = (TextView) findViewById(R.id.dbg_requests);
+        dbgClients = (TextView) findViewById(R.id.dbg_clients);
+        dbgUptime = (TextView) findViewById(R.id.dbg_uptime);
+        dbgPort = (TextView) findViewById(R.id.dbg_port);
         qr = (ImageView) findViewById(R.id.qr);
         qrLabel = (TextView) findViewById(R.id.qr_label);
         confirmView = findViewById(R.id.confirm);
@@ -207,6 +218,10 @@ public class MainActivity extends Activity
             } else if (KeyMap.isNo(keyCode, scan)) {
                 hideConfirm();
             }
+            return true;
+        }
+        if (KeyMap.AEL > 0 && scan == KeyMap.AEL) {
+            toggleDebug();
             return true;
         }
         if (KeyMap.isLeave(keyCode, scan)) {
@@ -877,16 +892,8 @@ public class MainActivity extends Activity
             if (ticks % 5 == 1) {
                 readBattery();
             }
-            String battery = batteryPercent >= 0 ? batteryPercent + "% \u00b7 " : "";
-            if (server != null && keepWifiForDev()) {
-                // how much has actually moved: useful while building, noise on
-                // a shooting day, so it only appears on a camera with the
-                // PHOTOXFR/KEEPWIFI marker on its card
-                footer.setText(String.format("%s%d requests \u00b7 %s sent \u00b7 MENU exits",
-                        battery, server.requests(), mb(server.bytesSent())));
-            } else {
-                footer.setText(battery + "MENU exits");
-            }
+            renderFooter();
+            updateDebug();
             ticker.postDelayed(this, 1000);
         }
     };
@@ -901,6 +908,60 @@ public class MainActivity extends Activity
     // --- Sony broadcasts ----------------------------------------------------
 
     /** Keeps the camera from sleeping mid-transfer; "NORMAL" puts it back. */
+    /** The spare room under the address: what the camera is actually doing. */
+    void showDebug(boolean on) {
+        debugOn = on;
+        dbg.setVisibility(on ? android.view.View.VISIBLE : android.view.View.GONE);
+        platform.log("debug panel: " + (on ? "shown" : "hidden"));
+        renderFooter();
+        if (on) {
+            updateDebug();
+        }
+    }
+
+    void toggleDebug() {
+        showDebug(!debugOn);
+    }
+
+    boolean debugShown() {
+        return debugOn;
+    }
+
+    private void updateDebug() {
+        if (!debugOn) {
+            return;
+        }
+        if (server == null) {
+            dbgRequests.setText("REQUESTS   \u2014");
+            dbgClients.setText("CLIENTS    \u2014");
+            dbgUptime.setText("UPTIME     \u2014");
+            dbgPort.setText("PORT       \u2014");
+            return;
+        }
+        long sent = server.bytesSent();
+        String size = sent < 1024 * 1024
+                ? (sent / 1024) + " kB"
+                : (sent / 1024 / 1024) + " MB";
+        dbgRequests.setText("REQUESTS   " + server.requests() + "  \u00b7  " + size + " sent");
+        dbgClients.setText("CLIENTS    " + server.activeConnections()
+                + " of " + platform.maxConnections());
+        long up = server.uptime() / 1000;
+        dbgUptime.setText(String.format("UPTIME     %02d:%02d:%02d",
+                up / 3600, (up / 60) % 60, up % 60));
+        dbgPort.setText("PORT       " + port + "  \u00b7  fw " + platform.firmware());
+    }
+
+    /**
+     * The bottom line, and the only place the battery number appears: an
+     * unlabelled "68%" on a camera panel could be anything from free space to a
+     * exposure step, so it says BAT.
+     */
+    private void renderFooter() {
+        String battery = batteryPercent >= 0 ? "BAT " + batteryPercent + "%" : "BAT \u2014";
+        footer.setText(battery + "  \u00b7  " + KeyMap.AEL_NAME
+                + (debugOn ? " hides debug" : " debug") + "  \u00b7  MENU exits");
+    }
+
     private void setAutoPowerOff(boolean enable) {
         try {
             Intent intent = new Intent();

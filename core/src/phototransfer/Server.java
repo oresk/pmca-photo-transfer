@@ -21,6 +21,7 @@ public final class Server implements Runnable {
     private final Router router;
     private final int port;
     private final Semaphore slots;
+    private final int slotsMax;
 
     private volatile ServerSocket socket;
     private volatile boolean running;
@@ -35,7 +36,8 @@ public final class Server implements Runnable {
         this.router = router;
         this.port = port;
         int max = platform.maxConnections();
-        this.slots = new Semaphore(max <= 0 ? 6 : max);
+        this.slotsMax = max <= 0 ? 6 : max;
+        this.slots = new Semaphore(slotsMax);
     }
 
     public int port() {
@@ -48,6 +50,15 @@ public final class Server implements Runnable {
 
     public long bytesSent() {
         return bytesSent.get();
+    }
+
+    /** how many request slots are in use right now (0..maxConnections) */
+    public int activeConnections() {
+        try {
+            return slotsMax - slots.availablePermits();
+        } catch (Throwable e) {
+            return 0;
+        }
     }
 
     public long uptime() {

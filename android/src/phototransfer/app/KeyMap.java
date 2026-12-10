@@ -27,8 +27,18 @@ final class KeyMap {
     /** the wheel's own two events; they step the codes, they do not mean "the next key" */
     static final int WHEEL_A = 516;
     static final int WHEEL_B = 518;
-    /** every rotary control on these bodies; the α6000's wheel is 528/529 */
-    static final int[] DIALS = {522, 523, 525, 526, 528, 529, 634, 635};
+    /**
+     * The AEL button, which is not otherwise used while the page is being
+     * served: it opens the debug panel in the spare half of the LCD.
+     *
+     * -1 means "not measured yet". It is filled in from the log, the same way
+     * every other code in this file was: press it once and read
+     * `key: key <keyCode> scan <scanCode>` off PHOTOXFR/LOG.TXT. Until then the
+     * panel can still be opened with /__dev/debug?on=1.
+     */
+    static final int AEL = -1;
+    /** what the footer calls that button, so the hint follows the measurement */
+    static final String AEL_NAME = "AEL";
 
     static boolean isCentre(int keyCode, int scan) {
         return keyCode == KeyEvent.KEYCODE_DPAD_CENTER || scan == CENTRE;

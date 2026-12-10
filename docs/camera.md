@@ -466,18 +466,51 @@ Verified on the body, hotspot to network with no manual Wi-Fi step:
 The radio was up the instant station mode asked for it, and `/__dev/state`
 answered 8 ms later — the UI thread was never inside a Wi-Fi call.
 
-### A blocked binder call is a frozen panel
+### The black panel: never install over a running app
 
-Every `WifiManager` and `DirectManager` call is synchronous into a service that
-can stop answering while the radio is being switched. Made from the UI thread,
-one that never returns freezes the whole panel: the process is alive, its HTTP
-server still answers, and no key ever reaches the app again — the battery is the
-only way out. That happened once, and reproducing it cost a second look.
+The symptom is unmistakable once you have seen it: the LCD goes black and no key
+does anything, while the process is alive and its HTTP server still answers.
 
-So every Wi-Fi call now runs on one long-lived thread (`WifiAgent`), in
-submission order, and the results are posted back to the UI thread for the views.
-Ordering matters as much as isolation: "stop Direct, then start station" has to
-happen in that order, and one queue guarantees it.
+```
+$ adb shell dumpsys window | grep phototransfer
+  Window{4e5d3f0 phototransfer.app/...MainActivity paused=false} layer=21020
+  Window{4de45d8 Starting phototransfer.app paused=false}  ownerPid=435 layer=21025
+```
+
+`ownerPid=435` is `system_server`: that is Android's *starting* window, the black
+placeholder shown while an app launches, sitting above our window. It only goes
+away when the app's first frame is drawn — and the app's UI thread is parked in
+
+```
+"main"  <-- UI  RUNNABLE
+    at android.view.Surface.lockCanvasNative(Native Method)
+    at android.view.ViewRoot.draw(ViewRoot.java:1456)
+```
+
+so that frame never comes. The trigger is installing the APK **while the app is in
+the foreground**, which is the quirk recorded in [Install](#install) — and it is
+why `tools/camera.sh deploy` starts OpenMemories Tweak first, and now refuses to
+install at all if `phototransfer.app` is still the resumed activity.
+
+Recovery without the battery:
+
+```bash
+tools/camera.sh reboot
+```
+
+### Wi-Fi calls do not belong on the UI thread
+
+The freeze above is not a Wi-Fi bug, and it is worth saying so because the first
+diagnosis here blamed one. But every `WifiManager` and `DirectManager` call is a
+synchronous binder call into a service that can stop answering while the radio is
+being switched, and the UI thread is the worst place to discover that: the panel
+would freeze while the process kept serving HTTP, which looks identical to the
+black-screen quirk and is just as hard to get out of.
+
+So all of it runs on one long-lived thread (`WifiAgent`), in submission order,
+with results posted back to the UI thread for the views. One queue rather than
+one thread per mode also means "stop Direct, then start station" cannot be
+reordered.
 
 The card log is written the same way. `PHOTOXFR/LOG.TXT` goes through Sony's FUSE
 layer, where a write costs milliseconds or stalls while the storage service is

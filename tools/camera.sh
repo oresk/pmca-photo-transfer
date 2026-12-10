@@ -7,6 +7,7 @@
 #   tools/camera.sh log [N]          print the last N lines of the app's log
 #   tools/camera.sh deploy [--no-install]
 #                                    install the APK, restart, save the LCD
+#   tools/camera.sh reboot           reboot the camera (for a frozen panel)
 #
 # The camera's address is per-developer, so it is not in this file. Put it in
 # tools/local.conf (gitignored; copy tools/local.conf.example) or pass HOST:
@@ -158,6 +159,20 @@ cmd_log() {
     echo "no cable?  http://<camera-address>:8080/api/log?lines=$lines"
 }
 
+resumed_activity() {
+    timeout 20 adb -s "$HOST" shell dumpsys activity activities 2>/dev/null \
+        | tr -d '\r' \
+        | sed -n 's/.*mResumedActivity: HistoryRecord{[^ ]* \([^}]*\)}/\1/p' \
+        | head -1
+}
+
+is_our_app() {
+    case "${1:-}" in
+        phototransfer.app*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 # Install and restart in a way the camera tolerates. Two measured quirks make
 # this fiddly, both documented in docs/camera.md:
 #
@@ -200,6 +215,22 @@ cmd_deploy() {
     sleep 2
 
     if [ "${1:-}" != "--no-install" ]; then
+        # Installing while our app is in the foreground freezes the camera: the
+        # system's "starting" window stays on the panel because the app's first
+        # draw never completes, the panel goes black and no key reaches it. That
+        # is the measured cause of the freezes in docs/camera.md, so the app is
+        # pushed out of the way first, and the install refuses to proceed if it
+        # is still there.
+        if is_our_app "$(resumed_activity)"; then
+            echo "== our app is in the foreground; moving it out before installing"
+            adb_do shell am start -n "$tweak" >/dev/null 2>&1 || true
+            sleep 3
+            if is_our_app "$(resumed_activity)"; then
+                echo "refusing to install: phototransfer.app is still the resumed activity." >&2
+                echo "Leave the app on the camera (MENU -> centre) and run this again." >&2
+                exit 1
+            fi
+        fi
         timeout 300 adb -s "$HOST" install -r "$HERE/dist/photo-transfer.apk" | tail -1
     fi
 
@@ -228,7 +259,21 @@ cmd_deploy() {
     fi
 }
 
+# A frozen panel -- black screen, no key answers, but adb and the page still up
+# -- is recoverable with a reboot of the camera's Android subsystem, which is
+# gentler than pulling the battery and loses nothing on the card.
+cmd_reboot() {
+    need_host reboot
+    echo "rebooting the camera (try this before the battery)"
+    timeout 30 adb -s "$HOST" reboot 2>&1 | tail -2 || true
+    sleep 10
+    timeout 120 adb -s "$HOST" wait-for-device \
+        && echo "back: $(resumed_activity)" \
+        || echo "did not come back within two minutes; the battery is next"
+}
+
 case "${1:-}" in
+    reboot) shift; cmd_reboot "$@" ;;
     mount)  shift; cmd_mount "$@" ;;
     log)    shift; cmd_log "$@" ;;
     deploy) shift; cmd_deploy "$@" ;;

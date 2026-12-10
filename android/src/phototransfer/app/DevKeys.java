@@ -13,6 +13,7 @@ import phototransfer.Router;
  *   GET /__dev/state            where the panel is right now
  *   GET /__dev/mode?value=...   hotspot | network | ask-mode | ask-exit
  *   GET /__dev/press?key=...    fn | centre | up | down | menu
+ *   GET /__dev/debug?on=0|1     open/close the debug panel (toggle when unset)
  *   GET /__dev/threads          every thread's stack, as text (when the panel
  *                               stops reacting, this is the only way in)
  */
@@ -34,6 +35,21 @@ final class DevKeys implements Router.Extra {
         }
         if (path.equals("/__dev/wifi")) {
             return Response.json(app.devWifi());
+        }
+        if (path.equals("/__dev/debug")) {
+            // the debug panel's toggle, reachable before the AEL scan code has
+            // been measured on a body (and handy for screenshots)
+            final String on = req.query("on");
+            app.post(new Runnable() {
+                public void run() {
+                    if ("toggle".equals(on) || on == null) {
+                        app.toggleDebug();
+                    } else {
+                        app.showDebug("1".equals(on) || "true".equals(on));
+                    }
+                }
+            });
+            return Response.json("{\"debug\":\"" + (on == null ? "toggle" : on) + "\"}");
         }
         if (path.equals("/__dev/threads")) {
             // A frozen UI thread cannot log, and there is no root shell on this

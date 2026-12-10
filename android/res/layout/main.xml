@@ -75,6 +75,72 @@
                 android:textStyle="bold"
                 android:typeface="monospace" />
 
+            <!-- the panel's spare room, filled on demand: what the camera is
+                 actually doing, in the one place on this LCD that was empty.
+                 Monospace and quiet, because it is for the person debugging, and
+                 it must not compete with the address above it -->
+            <LinearLayout
+                android:id="@+id/dbg"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26px"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/dbg_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="DEBUG"
+                    android:textColor="#6e6e6e"
+                    android:textSize="17px" />
+
+                <TextView
+                    android:id="@+id/dbg_requests"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8px"
+                    android:singleLine="true"
+                    android:text="REQUESTS   0"
+                    android:textColor="#b9b9b9"
+                    android:textSize="16px"
+                    android:typeface="monospace" />
+
+                <TextView
+                    android:id="@+id/dbg_clients"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2px"
+                    android:singleLine="true"
+                    android:text="CLIENTS    0 of 12"
+                    android:textColor="#b9b9b9"
+                    android:textSize="16px"
+                    android:typeface="monospace" />
+
+                <TextView
+                    android:id="@+id/dbg_uptime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2px"
+                    android:singleLine="true"
+                    android:text="UPTIME     00:00"
+                    android:textColor="#b9b9b9"
+                    android:textSize="16px"
+                    android:typeface="monospace" />
+
+                <TextView
+                    android:id="@+id/dbg_port"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2px"
+                    android:singleLine="true"
+                    android:text="PORT       8080"
+                    android:textColor="#b9b9b9"
+                    android:textSize="16px"
+                    android:typeface="monospace" />
+
+            </LinearLayout>
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
