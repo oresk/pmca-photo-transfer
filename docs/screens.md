@@ -55,14 +55,13 @@ palette — 27 MB of screenshots become 1.8 MB — and is skipped when absent.
 
 ## On the camera's LCD
 
-The panel is drawn by the app, not by Android's UI toolkit, so it is captured the
-same way — `GET /api/shot` returns it as a PNG at 640×480. These are the states
-worth showing; the body outline around them is a diagram (`tools/frames.sh`), the
-panel inside it is the camera's own pixels.
+The panel is drawn by the app, not by Android's UI toolkit, and it is captured the
+same way: `GET /api/shot` returns it as a PNG at 640×480, exactly as the camera
+draws it.
 
 | | |
 |---|---|
-| ![hotspot](screens/framed-camera-hotspot.png) | ![network](screens/framed-camera-network.png) |
+| ![hotspot](screens/lcd-hotspot.png) | ![network](screens/lcd-network.png) |
 | **hotspot mode** — the network to join, its password, and code 1 of 2 | **network mode** — the address, and the page's code |
-| ![debug](screens/framed-camera-debug.png) | |
+| ![debug](screens/lcd-debug.png) | |
 | **the debug panel**, opened with `AEL` | |
