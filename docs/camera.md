@@ -468,8 +468,9 @@ tools/camera.sh deploy --no-install
 
 The subcommand starts OpenMemories Tweak (which pauses our app and, with
 installs, starts our app again, and saves
-`/tmp/lcd.png` plus `/tmp/lcd-glass.png` — the same screenshot stretched 1.338x so
-it matches the 66 x 37 mm panel instead of the 4:3 framebuffer. Nothing to press.
+`/tmp/lcd.png` plus `/tmp/lcd-glass.png` — the same screenshot stretched to the
+shape of the panel (66 x 38 mm, so 833x480 from a 640x480 framebuffer) instead of
+the 4:3 the framebuffer claims. Nothing to press.
 
 ## The freeze, and what the radio will and will not do
 

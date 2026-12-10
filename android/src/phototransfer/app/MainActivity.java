@@ -864,21 +864,20 @@ public class MainActivity extends Activity
     }
 
     /**
-     * What the screen actually is, in pixels: the panel size, the density, and
-     * how wide the text boxes came out. Guessing at these from a 640x480
-     * assumption is how a URL ends up showing as "http://".
-     */
-    /**
-     * The panel is 66 x 37 mm and the framebuffer 640 x 480, so one pixel is
-     * 0.1031 mm wide and 0.0771 mm tall: the scaler stretches x by 1.338.
-     * A square QR drawn square in pixels is therefore 4:3 on the glass, and a
-     * circle is an ellipse lying on its side. Drawing the box 4:3 taller than
-     * it is wide puts the code back on square — for the eye and for a scanner.
+     * The glass: 66 x 38 mm measured across the visible area, driven by a
+     * 640 x 480 framebuffer. The pixels are therefore not square — one is
+     * 0.1031 mm wide and 0.0792 mm tall — which is why a square QR drawn square
+     * in pixels would reach the eye as a 4:3 rectangle, and a circle as an
+     * ellipse lying on its side. Everything that has to *look* square on this
+     * panel is drawn taller than it is wide by this factor.
      *
-     * The box is sized from what is left of the column after the label and the
-     * address, so it is as large as it can be without pushing either off.
+     * Change the measurement here, not the factor: the two numbers are what a
+     * ruler gives you, and the factor follows from them.
      */
-    private static final float GLASS_STRETCH = 1.338f;
+    private static final float PANEL_MM_W = 66f;
+    private static final float PANEL_MM_H = 38f;
+    private static final float GLASS_STRETCH =
+            (PANEL_MM_W / 640f) / (PANEL_MM_H / 480f);
 
     private int tries;
 

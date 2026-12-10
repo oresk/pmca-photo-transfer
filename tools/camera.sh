@@ -261,8 +261,7 @@ cmd_deploy() {
         sleep 3
     done
     if command -v convert >/dev/null 2>&1; then
-        # 856x480 = 66x37 mm, the glass as the eye sees it
-        convert "$out" -resize '856x480!' "${out%.png}-glass.png"
+        "$HERE/tools/lcd-glass.sh" "$out"
         echo "saved $out and ${out%.png}-glass.png"
     else
         echo "saved $out (install ImageMagick for the glass-sized copy)"

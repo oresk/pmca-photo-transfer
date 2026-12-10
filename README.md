@@ -8,7 +8,7 @@ install except the app on the camera.
 <tr>
 <td><img src="docs/screens/01-grid-dark.png" width="190" alt="the page on a phone"></td>
 <td><img src="docs/screens/15-desktop-grid.png" width="330" alt="the same page on a laptop"></td>
-<td><img src="docs/screens/lcd-hotspot.png" width="290" alt="the camera's panel"></td>
+<td><img src="docs/screens/lcd-hotspot-glass.png" width="290" alt="the camera's panel"></td>
 </tr>
 <tr>
 <td><sub>the page on a phone</sub></td>
@@ -59,7 +59,7 @@ already knows — the ones in its `MENU → Wireless → Access Point Set.` list
 network mode the phone keeps its internet, and any computer on that network can
 open the page.
 
-<img src="docs/screens/lcd-network.png" width="420" alt="network mode panel">
+<img src="docs/screens/lcd-network-glass.png" width="420" alt="network mode panel">
 
 Network mode needs the camera's Wi-Fi switched on: Sony's own setting, or *Enable
 Wifi* in [OpenMemories Tweak](https://github.com/ma1co/OpenMemories-Tweak). An app

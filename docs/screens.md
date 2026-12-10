@@ -57,11 +57,13 @@ palette — 27 MB of screenshots become 1.8 MB — and is skipped when absent.
 
 The panel is drawn by the app, not by Android's UI toolkit, and it is captured the
 same way: `GET /api/shot` returns it as a PNG at 640×480, exactly as the camera
-draws it.
+draws it into its framebuffer. The copies here are stretched to 833×480
+(`tools/lcd-glass.sh`) because the panel is 66×38 mm and its pixels are not
+square — at 640×480 these screenshots would show text and codes the wrong shape.
 
 | | |
 |---|---|
-| ![hotspot](screens/lcd-hotspot.png) | ![network](screens/lcd-network.png) |
+| ![hotspot](screens/lcd-hotspot-glass.png) | ![network](screens/lcd-network-glass.png) |
 | **hotspot mode** — the network to join, its password, and code 1 of 2 | **network mode** — the address, and the page's code |
-| ![debug](screens/lcd-debug.png) | |
+| ![debug](screens/lcd-debug-glass.png) | |
 | **the debug panel**, opened with `AEL` | |
