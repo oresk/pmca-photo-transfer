@@ -26,6 +26,11 @@ and `core/` is also dexed for it.
 **`web/` is served raw.** No build step, no framework, ES5 only, because the camera
 serves those files out of its own APK to whatever browser the phone happens to have.
 
+**`web/app.js` stays one file.** Splitting the grid and the viewer into modules would
+read better and cost a round trip each: ~1 MB/s link, ~450 ms latency, assets served
+no-cache, and the page cannot paint until the last one arrives. Only pure logic lives
+apart (`web/core.js`), because that is the part with tests.
+
 **Every Wi-Fi call runs on the `WifiAgent` thread.** A synchronous binder call that
 stops answering while the radio is switching will freeze the panel if it is made from
 the UI thread, and the only way out of that is the battery.

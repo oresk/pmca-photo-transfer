@@ -13,6 +13,13 @@
  * RAW+JPEG shooters take the same frame twice. Both files are on the card, so a
  * pair is shown as ONE tile ("RAW+JPG"): the JPEG is what gets viewed and
  * downloaded, the RAW is one extra button away.
+ *
+ * It is one file on purpose. Splitting it into a grid module and a viewer module
+ * would read better and cost a round trip each: the camera's Wi-Fi is ~1 MB/s with
+ * ~450 ms of latency, assets are served no-cache so every file is re-fetched on a
+ * reload, and the page cannot draw until the last one lands. Only the pure half --
+ * dates, byte sizes, shapes, grouping -- is separate, in core.js, because that is
+ * testable without a browser. Everything here needs a DOM.
  */
 (function () {
   'use strict';
