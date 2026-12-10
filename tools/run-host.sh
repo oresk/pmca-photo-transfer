@@ -10,4 +10,4 @@ if [ ! -d out/host/classes ]; then
   tools/build-host.sh
 fi
 
-exec "$JAVA_HOME/bin/java" -cp out/host/classes camweb.host.HostMain "$@"
+exec "$JAVA_HOME/bin/java" -cp out/host/classes phototransfer.host.HostMain "$@"

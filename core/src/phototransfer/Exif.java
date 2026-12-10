@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 import java.io.File;
 import java.io.IOException;
@@ -78,7 +78,7 @@ public final class Exif {
         if (value == null || value.length() == 0) {
             return;
         }
-        j.append(camweb.Json.str(key)).append(':').append(camweb.Json.str(value)).append(',');
+        j.append(phototransfer.Json.str(key)).append(':').append(phototransfer.Json.str(value)).append(',');
     }
 
     private static String shutter(double seconds) {

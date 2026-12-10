@@ -1,11 +1,8 @@
-package camweb.app;
+package phototransfer.app;
 
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Paint;
-import android.graphics.Canvas;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.KeyEvent;
@@ -16,9 +13,9 @@ import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import camweb.CamWeb;
-import camweb.Qr;
-import camweb.Server;
+import phototransfer.PhotoTransfer;
+import phototransfer.Qr;
+import phototransfer.Server;
 
 /**
  * The camera's screen: one page, no dialogs.
@@ -47,19 +44,6 @@ public class MainActivity extends Activity
     private static final int[] PORTS = {80, 8080};
     private int port = 8080;
     private static final String HOTSPOT_IP = "192.168.122.1";   // the camera, as group owner
-
-    // Scan codes as the alpha6000 actually reports them (read off the log; they
-    // arrive with keyCode 0 for everything except the four-way, centre and MENU,
-    // so the scan code is the only thing worth switching on).
-    private static final int SCAN_CENTRE = 232;      // also KEYCODE_DPAD_CENTER
-    private static final int SCAN_UP = 103;          // also KEYCODE_DPAD_UP
-    private static final int SCAN_DOWN = 108;        // also KEYCODE_DPAD_DOWN
-    private static final int SCAN_MENU = 514;        // also KEYCODE_MENU
-    private static final int SCAN_TRASH = 595;
-    private static final int SCAN_FN = 520;
-    private static final int SCAN_PLAY = 207;
-    // every rotary control on these bodies; the alpha6000's wheel is 528/529
-    private static final int[] SCAN_DIALS = {522, 523, 525, 526, 528, 529, 634, 635};
 
     private TextView status;
     private TextView modeLine;
@@ -93,7 +77,7 @@ public class MainActivity extends Activity
     private boolean serverStarted;
     private String serverError;
     private boolean stationMode;
-    private camweb.CaptiveDns captiveDns;
+    private phototransfer.CaptiveDns captiveDns;
     /** in network mode the address is unknown until DHCP hands one out */
     private boolean addressKnown;
     private int batteryPercent = -1;
@@ -133,7 +117,7 @@ public class MainActivity extends Activity
         platform.setScreenOwner(this);
         // app-private, not on the card: the last mode, and the hotspot's name and
         // key so both codes can be drawn before the radio has even started
-        prefs = getSharedPreferences("camweb", MODE_PRIVATE);
+        prefs = getSharedPreferences("phototransfer", MODE_PRIVATE);
         stationMode = prefs.getBoolean("station", false);
     }
 
@@ -164,7 +148,7 @@ public class MainActivity extends Activity
         super.onPause();
         ticker.removeCallbacks(tick);
         if (keepWifiForDev()) {
-            platform.log("pause: keeping Wi-Fi on for development (CAMWEB/KEEPWIFI)");
+            platform.log("pause: keeping Wi-Fi on for development (PHOTOTRANSFER/KEEPWIFI)");
         } else {
             platform.log("pause: stopping radio then server");
             stopRadio();
@@ -178,7 +162,7 @@ public class MainActivity extends Activity
      * Key handling is deliberately generous, because the scan codes differ
      * between bodies and we cannot look them up from here:
      *   MENU / trash / back   leave (restores Wi-Fi and auto-power-off, unless
-     *                         CAMWEB/KEEPWIFI exists on the card)
+     *                         PHOTOTRANSFER/KEEPWIFI exists on the card)
      *   Fn                    ask to switch hotspot <-> network (centre = yes,
      *                         Fn again = no)
      *   centre                answer that question, retry a network search that
@@ -199,7 +183,7 @@ public class MainActivity extends Activity
 
         if (confirmView.getVisibility() == android.view.View.VISIBLE) {
             // centre says yes, Fn says no, MENU asks again later
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || scan == SCAN_CENTRE) {
+            if (KeyMap.isCentre(keyCode, scan)) {
                 int what = asking;
                 hideConfirm();
                 if (what == 2) {
@@ -207,34 +191,31 @@ public class MainActivity extends Activity
                 } else {
                     switchMode();
                 }
-            } else if (scan == SCAN_FN || keyCode == KeyEvent.KEYCODE_BACK
-                    || keyCode == KeyEvent.KEYCODE_MENU || scan == SCAN_MENU) {
+            } else if (KeyMap.isNo(keyCode, scan)) {
                 hideConfirm();
             }
             return true;
         }
-        if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_BACK
-                || scan == SCAN_MENU || scan == SCAN_TRASH) {
+        if (KeyMap.isLeave(keyCode, scan)) {
             askToLeave();
             return true;
         }
-        if (scan == SCAN_FN) {
+        if (KeyMap.isFn(scan)) {
             askToSwitch();
             return true;
         }
         // nothing to join, and the scan gave up: centre tries the search again
-        if (stationMode && canRetrySearch
-                && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || scan == SCAN_CENTRE)) {
+        if (stationMode && canRetrySearch && KeyMap.isCentre(keyCode, scan)) {
             canRetrySearch = false;
             status.setText("looking again\u2026");
             applyMode();
             return true;
         }
-        if (scan == SCAN_PLAY) {
+        if (scan == KeyMap.PLAY) {
             return true; // the playback button does nothing while serving
         }
         // everything else — wheel, four-way, Fn — steps to the other code
-        if (scan != 516 && scan != 518) {
+        if (!KeyMap.isWheel(scan)) {
             qrIndex = codeCount() > 1 ? (qrIndex + 1) % codeCount() : 0;
             renderCode();
         }
@@ -246,16 +227,15 @@ public class MainActivity extends Activity
      * move, centre to join, MENU to give up and go back to the hotspot.
      */
     private boolean handlePickerKey(int keyCode, int scan) {
-        boolean up = keyCode == KeyEvent.KEYCODE_DPAD_UP || scan == SCAN_UP;
-        boolean down = keyCode == KeyEvent.KEYCODE_DPAD_DOWN || scan == SCAN_DOWN;
+        boolean up = KeyMap.isUp(keyCode, scan);
+        boolean down = KeyMap.isDown(keyCode, scan);
         if (up || down) {
             int n = choices.size();
             choiceIndex = ((choiceIndex + (down ? 1 : -1)) % n + n) % n;
             renderPicker();
             return true;
         }
-        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || scan == SCAN_CENTRE
-                || scan == SCAN_FN) {
+        if (KeyMap.isCentre(keyCode, scan) || KeyMap.isFn(scan)) {
             String ssid = choices.get(choiceIndex);
             hidePicker();
             status.setText("joining " + ssid + "\u2026");
@@ -265,14 +245,14 @@ public class MainActivity extends Activity
             }
             return true;
         }
-        if (keyCode == KeyEvent.KEYCODE_MENU || scan == SCAN_MENU) {
+        if (keyCode == KeyEvent.KEYCODE_MENU || scan == KeyMap.MENU) {
             hidePicker();
             stationMode = false;
             prefs.edit().putBoolean("station", false).commit();
             applyMode();
             return true;
         }
-        if (keyCode == KeyEvent.KEYCODE_BACK || scan == SCAN_TRASH) {
+        if (keyCode == KeyEvent.KEYCODE_BACK || scan == KeyMap.TRASH) {
             finish();
             return true;
         }
@@ -354,10 +334,10 @@ public class MainActivity extends Activity
      * with a cable or after turning Wi-Fi back on from the camera's own menu.
      * A file on the card says "leave it on":
      *
-     *     adb shell "echo > /mnt/sdcard/CAMWEB/KEEPWIFI"
-     *     adb shell "rm /mnt/sdcard/CAMWEB/KEEPWIFI"     # back to normal
+     *     adb shell "echo > /mnt/sdcard/PHOTOTRANSFER/KEEPWIFI"
+     *     adb shell "rm /mnt/sdcard/PHOTOTRANSFER/KEEPWIFI"     # back to normal
      */
-    /** True while CAMWEB/KEEPWIFI is on the card: the dev routes answer then. */
+    /** True while PHOTOTRANSFER/KEEPWIFI is on the card: the dev routes answer then. */
     boolean devMode() {
         return keepWifiForDev();
     }
@@ -379,8 +359,8 @@ public class MainActivity extends Activity
     String devWifi() {
         String ssid = prefs.getString("ssid", "");
         String psk = prefs.getString("psk", "");
-        return "{\"ssid\":\"" + camweb.Json.escape(ssid) + "\",\"psk\":\""
-                + camweb.Json.escape(psk) + "\"}";
+        return "{\"ssid\":\"" + phototransfer.Json.escape(ssid) + "\",\"psk\":\""
+                + phototransfer.Json.escape(psk) + "\"}";
     }
 
     /**
@@ -422,25 +402,24 @@ public class MainActivity extends Activity
     }
 
     void devPress(String key) {
-        int scan = 0;
+        int scan;
         if ("fn".equals(key)) {
-            scan = SCAN_FN;
+            scan = KeyMap.FN;
         } else if ("centre".equals(key)) {
-            scan = SCAN_CENTRE;
+            scan = KeyMap.CENTRE;
         } else if ("up".equals(key)) {
-            scan = SCAN_UP;
+            scan = KeyMap.UP;
         } else if ("down".equals(key)) {
-            scan = SCAN_DOWN;
+            scan = KeyMap.DOWN;
         } else if ("menu".equals(key)) {
-            scan = SCAN_MENU;
-        }
-        if (scan == 0) {
+            scan = KeyMap.MENU;
+        } else {
             return;
         }
-        if (scan == SCAN_FN) {
+        if (scan == KeyMap.FN) {
             askToSwitch();
         } else if (confirmView.getVisibility() == android.view.View.VISIBLE) {
-            if (scan == SCAN_CENTRE) {
+            if (scan == KeyMap.CENTRE) {
                 int what = asking;
                 hideConfirm();
                 if (what == 2) {
@@ -451,13 +430,10 @@ public class MainActivity extends Activity
             } else {
                 hideConfirm();
             }
-        } else if (stationMode && canRetrySearch && scan == SCAN_CENTRE) {
+        } else if (stationMode && canRetrySearch && scan == KeyMap.CENTRE) {
             canRetrySearch = false;
             status.setText("looking again\u2026");
             applyMode();
-        } else if (scan == SCAN_CENTRE) {
-            qrIndex = codeCount() > 1 ? (qrIndex + 1) % codeCount() : 0;
-            renderCode();
         } else {
             qrIndex = codeCount() > 1 ? (qrIndex + 1) % codeCount() : 0;
             renderCode();
@@ -467,7 +443,7 @@ public class MainActivity extends Activity
     private boolean keepWifiForDev() {
         try {
             File card = platform.cardRoot();
-            return card != null && new File(new File(card, "CAMWEB"), "KEEPWIFI").isFile();
+            return card != null && new File(new File(card, "PHOTOTRANSFER"), "KEEPWIFI").isFile();
         } catch (Throwable e) {
             return false;
         }
@@ -573,7 +549,7 @@ public class MainActivity extends Activity
             return;
         }
         try {
-            captiveDns = CamWeb.startCaptiveDns(platform, ip, 53);
+            captiveDns = PhotoTransfer.startCaptiveDns(platform, ip, 53);
         } catch (Throwable e) {
             platform.log("captive dns threw: " + e);
         }
@@ -668,7 +644,7 @@ public class MainActivity extends Activity
             return;
         }
         try {
-            Bitmap b = bitmap(Qr.of(payload));
+            Bitmap b = CodeImage.draw(Qr.of(payload));
             shownPayload = payload;
             shownBitmap = b;
             qr.setImageBitmap(b);
@@ -678,45 +654,12 @@ public class MainActivity extends Activity
         }
     }
 
-    /**
-     * The black square is always the same fraction of the box, whatever the
-     * payload: the JOIN code needs 33 modules and the URL code only 25, and a
-     * quiet zone counted in modules eats a bigger share of the smaller code —
-     * which is why the page code used to look smaller than the Wi-Fi one.
-     *
-     * 440 of 512 leaves 36 px of white, i.e. between 2 and 4 modules of quiet
-     * zone depending on the payload: plenty for a decoder, identical for the eye.
-     */
-    private static final int CODE_PX = 440;
-    private static final int BOX_PX = 512;
-
-    private Bitmap bitmap(Qr code) {
-        int n = code.size();
-        Bitmap canvas = Bitmap.createBitmap(BOX_PX, BOX_PX, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(canvas);
-        c.drawColor(Color.WHITE);
-        Paint black = new Paint();
-        black.setColor(Color.BLACK);
-        // no antialiasing: a module boundary that lands mid-pixel would blur
-        black.setAntiAlias(false);
-        float m = (float) CODE_PX / n;
-        float o = (BOX_PX - CODE_PX) / 2f;
-        for (int y = 0; y < n; y++) {
-            for (int x = 0; x < n; x++) {
-                if (code.dark(x, y)) {
-                    c.drawRect(o + x * m, o + y * m, o + (x + 1) * m, o + (y + 1) * m, black);
-                }
-            }
-        }
-        return canvas;
-    }
-
     // --- server -------------------------------------------------------------
 
     private void startServer() {
         for (int i = 0; i < PORTS.length; i++) {
             try {
-                server = CamWeb.start(platform, new DevKeys(MainActivity.this), PORTS[i]);
+                server = PhotoTransfer.start(platform, new DevKeys(MainActivity.this), PORTS[i]);
                 port = server.port();
                 serverStarted = true;
                 serverError = null;
@@ -901,7 +844,7 @@ public class MainActivity extends Activity
             if (server != null && keepWifiForDev()) {
                 // how much has actually moved: useful while building, noise on
                 // a shooting day, so it only appears on a camera with the
-                // CAMWEB/KEEPWIFI marker on its card
+                // PHOTOTRANSFER/KEEPWIFI marker on its card
                 footer.setText(String.format("%s%d requests \u00b7 %s sent \u00b7 MENU exits",
                         battery, server.requests(), mb(server.bytesSent())));
             } else {

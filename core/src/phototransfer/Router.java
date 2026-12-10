@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -156,7 +156,7 @@ public final class Router {
         // never walk the card here: /api/files does that, and on the camera a
         // walk of 260 files is the difference between 300 ms and 9 s
         File root = platform.cardRoot();
-        return "{\"app\":\"camweb\",\"version\":" + Json.str(VERSION)
+        return "{\"app\":\"photo-transfer\",\"version\":" + Json.str(VERSION)
                 + ",\"protocol\":" + PROTOCOL
                 + ",\"model\":" + Json.str(platform.model())
                 + ",\"firmware\":" + Json.str(platform.firmware())

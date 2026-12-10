@@ -1,4 +1,4 @@
-package camweb.app;
+package phototransfer.app;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

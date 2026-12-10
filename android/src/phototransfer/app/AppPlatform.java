@@ -1,4 +1,4 @@
-package camweb.app;
+package phototransfer.app;
 
 import android.content.Context;
 import android.content.res.AssetManager;
@@ -18,13 +18,13 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-import camweb.CardIndex;
-import camweb.Platform;
+import phototransfer.CardIndex;
+import phototransfer.Platform;
 
 /** The camera's half of the Platform: a real card, real assets, a real LCD. */
 public final class AppPlatform implements Platform {
 
-    private static final String LOG_DIR = "CAMWEB";      // 8.3, the card's FUSE takes nothing longer
+    private static final String LOG_DIR = "PHOTOTRANSFER";      // 8.3, the card's FUSE takes nothing longer
     private static final String LOG_FILE = "LOG.TXT";
     private static final long FILES_TTL_MS = 30000;
 
@@ -56,7 +56,7 @@ public final class AppPlatform implements Platform {
 
     public synchronized void log(String line) {
         String text = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + "  " + line;
-        android.util.Log.i("camweb", text);
+        android.util.Log.i("phototransfer", text);
         File dir = new File(card, LOG_DIR);
         if (!dir.isDirectory() && !dir.mkdirs()) {
             return;
@@ -85,7 +85,7 @@ public final class AppPlatform implements Platform {
     }
 
     /**
-     * The last {@code maxLines} lines of CAMWEB/LOG.TXT. Read backwards from the
+     * The last {@code maxLines} lines of PHOTOTRANSFER/LOG.TXT. Read backwards from the
      * end rather than loading the file: it is capped at 64 KB, but the camera
      * is not the place to be generous with memory.
      */
@@ -251,11 +251,11 @@ public final class AppPlatform implements Platform {
     public int assetCacheSeconds() {
         // A dev camera is redeployed constantly, and a 5-minute max-age hides
         // every change behind a cache that survived even a reload. The same
-        // CAMWEB/KEEPWIFI marker that keeps the Wi-Fi up turns caching off, so
+        // PHOTOTRANSFER/KEEPWIFI marker that keeps the Wi-Fi up turns caching off, so
         // what the browser shows is what was just installed.
         try {
             File card = cardRoot();
-            if (card != null && new File(new File(card, "CAMWEB"), "KEEPWIFI").isFile()) {
+            if (card != null && new File(new File(card, "PHOTOTRANSFER"), "KEEPWIFI").isFile()) {
                 return 0;
             }
         } catch (Throwable e) {

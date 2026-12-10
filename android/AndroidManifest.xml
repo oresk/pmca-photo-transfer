@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  camweb — the camera side of the photo transfer page.
+  Photo Transfer — the camera side of the page.
 
   Targets the Android 2.3.7 subsystem every PlayMemories camera runs (API 10),
   with no dependencies at all: the QR encoder, the HTTP server and the UI are
   plain Java plus android.jar. Install with Sony-PMCA-RE (see docs/install.md).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="camweb.app"
+    package="phototransfer.app"
     android:versionCode="1"
     android:versionName="0.1.0">
 

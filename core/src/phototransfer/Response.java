@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;

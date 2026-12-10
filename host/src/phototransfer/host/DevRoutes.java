@@ -1,9 +1,9 @@
-package camweb.host;
+package phototransfer.host;
 
-import camweb.HttpRequest;
-import camweb.Response;
-import camweb.Router;
-import camweb.Server;
+import phototransfer.HttpRequest;
+import phototransfer.Response;
+import phototransfer.Router;
+import phototransfer.Server;
 
 /**
  * Dev-only endpoints the page (or curl) can drive, so UI states can be provoked
@@ -30,7 +30,7 @@ final class DevRoutes implements Router.Extra {
 
         if (path.equals("/__dev/state")) {
             return Response.json("{"
-                    + "\"model\":" + camweb.Json.str(platform.model())
+                    + "\"model\":" + phototransfer.Json.str(platform.model())
                     + ",\"emptyCard\":" + platform.emptyCard
                     + ",\"failing\":" + platform.failing
                     + ",\"kbps\":" + platform.kbps
@@ -50,8 +50,8 @@ final class DevRoutes implements Router.Extra {
                 ssid = "DIRECT-ab12:ILCE-6000";
                 pass = "4f8k2m9q";
             }
-            String payload = camweb.Qr.wifiPayload(ssid, pass == null ? "" : pass);
-            camweb.Qr qr = camweb.Qr.of(payload);
+            String payload = phototransfer.Qr.wifiPayload(ssid, pass == null ? "" : pass);
+            phototransfer.Qr qr = phototransfer.Qr.of(payload);
             return Response.text("image/svg+xml; charset=utf-8", qr.toSvg(10, 4))
                     .header("X-Qr-Payload", payload)
                     .header("X-Qr-Modules", String.valueOf(qr.size()));
@@ -76,7 +76,7 @@ final class DevRoutes implements Router.Extra {
                 platform.latencyMs = (int) req.queryLong("ms", 400);
             }
             platform.log("scenario -> " + name);
-            return Response.json("{\"scenario\":" + camweb.Json.str(name)
+            return Response.json("{\"scenario\":" + phototransfer.Json.str(name)
                     + ",\"emptyCard\":" + platform.emptyCard
                     + ",\"failing\":" + platform.failing
                     + ",\"kbps\":" + platform.kbps

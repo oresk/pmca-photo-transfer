@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 /**
  * Just enough JSON to build our own documents. No parser: the camera only ever

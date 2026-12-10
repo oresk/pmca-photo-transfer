@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Everything needed to build both halves, installed without root.
 #
-#   JDK 17                     ~190 MB   host simulator + APK toolchain
-#   Android build-tools 30.0.3  ~55 MB   aapt, d8, zipalign, apksigner
-#   Android platform 28         ~60 MB   android.jar to compile against
+#   JDK 17                      ~190 MB   host simulator + APK toolchain
+#   Android build-tools 30.0.3  ~55 MB    aapt, d8, zipalign, apksigner
+#   Android platform 10         ~45 MB    the camera's own android.jar to compile against
 #
-# No NDK: nothing here is native. --release 8 keeps the core inside the API
-# surface an Android 2.3.7 camera has.
+# No NDK: nothing here is native. The platform is deliberately API 10 (Android
+# 2.3.7, what a PlayMemories camera runs) and not something newer: compiling
+# against API 10 is what makes `java.nio.file`, `java.util.stream` and friends a
+# compile error here instead of a crash on the camera.
 set -euo pipefail
 
 JDK_DIR=${JDK_DIR:-$HOME/toolchains/jdk17}
 SDK=${ANDROID_SDK:-$HOME/Android/Sdk}
+PLATFORM=${ANDROID_PLATFORM:-android-10}
 
 if [ -x "$JDK_DIR/bin/javac" ]; then
   echo "== jdk: $("$JDK_DIR/bin/java" -version 2>&1 | head -1)"
@@ -27,8 +30,8 @@ fi
 export JAVA_HOME="$JDK_DIR"
 export PATH="$JAVA_HOME/bin:$PATH"
 
-if [ -x "$SDK/build-tools/30.0.3/aapt" ] && [ -f "$SDK/platforms/android-28/android.jar" ]; then
-  echo "== sdk: already at $SDK"
+if [ -x "$SDK/build-tools/30.0.3/aapt" ] && [ -f "$SDK/platforms/$PLATFORM/android.jar" ]; then
+  echo "== sdk: already at $SDK ($PLATFORM)"
 else
   echo "== sdk: downloading command line tools into $SDK"
   tmp=$(mktemp -d)
@@ -38,11 +41,11 @@ else
   rm -rf "$SDK/cmdline-tools/latest"
   mv "$tmp/ct/cmdline-tools" "$SDK/cmdline-tools/latest"
   yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
-  "$SDK/cmdline-tools/latest/bin/sdkmanager" "build-tools;30.0.3" "platforms;android-28"
+  "$SDK/cmdline-tools/latest/bin/sdkmanager" "build-tools;30.0.3" "platforms;$PLATFORM"
   rm -rf "$tmp"
 fi
 
-cat <<EOF
+cat <<EOF2
 
 toolchain ready
   JAVA_HOME=$JAVA_HOME
@@ -53,4 +56,4 @@ same paths):
 
   export JAVA_HOME=$JAVA_HOME
   export ANDROID_SDK=$SDK
-EOF
+EOF2

@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 /**
  * The one QR code the camera shows: enough for a phone to join its Wi-Fi.
@@ -104,7 +104,7 @@ public final class Qr {
     public byte[] toPbm(int scale, int quiet) {
         int px = (size + quiet * 2) * scale;
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(px * px / 8 + 64);
-        byte[] header = camweb.Response.utf8("P4\n" + px + " " + px + "\n");
+        byte[] header = phototransfer.Response.utf8("P4\n" + px + " " + px + "\n");
         out.write(header, 0, header.length);
         int rowBytes = (px + 7) / 8;
         for (int y = 0; y < px; y++) {

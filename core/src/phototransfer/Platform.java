@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 import java.io.File;
 import java.io.IOException;
@@ -9,8 +9,8 @@ import java.util.List;
  * Everything the transfer web server needs from the machine it runs on.
  *
  * Two implementations exist:
- *   camweb.host.HostPlatform  - a plain JVM against a directory (the simulator)
- *   camweb.app.AppPlatform    - Android 2.3.7 on the camera
+ *   phototransfer.host.HostPlatform  - a plain JVM against a directory (the simulator)
+ *   phototransfer.app.AppPlatform    - Android 2.3.7 on the camera
  *
  * Nothing in the server itself may touch android.* or java.nio.file, so the
  * exact same classes are compiled twice: once by the host harness, once into

@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -61,7 +61,7 @@ public final class Server implements Runnable {
         this.socket = ss;
         this.running = true;
         // the accept loop keeps the JVM alive; connections are daemons
-        acceptThread = new Thread(this, "camweb-accept");
+        acceptThread = new Thread(this, "phototransfer-accept");
         acceptThread.start();
         platform.log("listening on port " + ss.getLocalPort()
                 + " (card " + platform.cardRoot() + ", "
@@ -99,7 +99,7 @@ public final class Server implements Runnable {
                 close(s);
                 return;
             }
-            Thread t = new Thread(new Connection(s), "camweb-conn");
+            Thread t = new Thread(new Connection(s), "phototransfer-conn");
             t.setDaemon(true);
             t.start();
         }
@@ -232,7 +232,7 @@ public final class Server implements Runnable {
             h.append("Content-Type: ").append(res.contentType).append("\r\n");
             h.append("Content-Length: ").append(res.length()).append("\r\n");
             h.append("Connection: close\r\n");
-            h.append("Server: camweb/").append(Router.VERSION).append("\r\n");
+            h.append("Server: phototransfer/").append(Router.VERSION).append("\r\n");
             for (java.util.Map.Entry<String, String> e : res.headers.entrySet()) {
                 h.append(e.getKey()).append(": ").append(e.getValue()).append("\r\n");
             }

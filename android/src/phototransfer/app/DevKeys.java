@@ -1,12 +1,12 @@
-package camweb.app;
+package phototransfer.app;
 
-import camweb.HttpRequest;
-import camweb.Response;
-import camweb.Router;
+import phototransfer.HttpRequest;
+import phototransfer.Response;
+import phototransfer.Router;
 
 /**
  * Dev-only routes on the camera's own server, so the LCD can be driven from a
- * laptop while the app is on the panel. Only answers when CAMWEB/KEEPWIFI exists
+ * laptop while the app is on the panel. Only answers when PHOTOTRANSFER/KEEPWIFI exists
  * on the card — the same file that keeps the Wi-Fi up while developing — so a
  * camera that is being used to take pictures never exposes it.
  *

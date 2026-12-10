@@ -1,7 +1,7 @@
-package camweb.host;
+package phototransfer.host;
 
-import camweb.CardIndex;
-import camweb.Platform;
+import phototransfer.CardIndex;
+import phototransfer.Platform;
 
 import java.io.File;
 import java.io.FileInputStream;

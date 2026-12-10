@@ -1,4 +1,4 @@
-package camweb.app;
+package phototransfer.app;
 
 import android.content.Context;
 import android.net.DhcpInfo;

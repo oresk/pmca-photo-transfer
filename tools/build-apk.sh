@@ -4,18 +4,24 @@
 #
 # Deliberately no Gradle and no dependency downloads: aapt, javac, d8, zipalign,
 # apksigner. v1 signing only — the camera does not understand v2/v3 signatures.
+#
+# Everything compiles against platforms/android-10/android.jar, which is exactly
+# what the camera runs (Android 2.3.7). Not 28, not "latest": using the API 10
+# jar is what makes a stray java.nio.file or java.util.stream a compile error
+# here instead of a NoClassDefFoundError on a 3-inch screen in the field.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 JAVA_HOME=${JAVA_HOME:-$HOME/toolchains/jdk17}
-SDK=${ANDROID_SDK:-$HOME/Android/Sdk}
+SDK=${ANDROID_SDK:-${ANDROID_HOME:-$HOME/Android/Sdk}}
 BT="$SDK/build-tools/30.0.3"
-ANDROID_JAR="$SDK/platforms/android-28/android.jar"
+PLATFORM=${ANDROID_PLATFORM:-android-10}
+ANDROID_JAR="$SDK/platforms/$PLATFORM/android.jar"
 
 OUT="$ROOT/out/apk"
-KEYSTORE=${ANDROID_KEYSTORE:-$HOME/.keys/camweb.keystore}
-KEYPASS=${ANDROID_KEYSTORE_PASSWORD:-camweb-dev}
-ALIAS=${ANDROID_KEY_ALIAS:-camweb}
+KEYSTORE=${ANDROID_KEYSTORE:-$HOME/.keys/photo-transfer.keystore}
+KEYPASS=${ANDROID_KEYSTORE_PASSWORD:-photo-transfer-dev}
+ALIAS=${ANDROID_KEY_ALIAS:-phototransfer}
 
 # apksigner is a shell wrapper that calls `java` from PATH, so JAVA_HOME alone is
 # not enough (the same trap Recipe Lab documents)
@@ -71,7 +77,7 @@ if [ ! -f "$KEYSTORE" ]; then
     -keystore "$KEYSTORE" -storetype PKCS12 \
     -storepass "$KEYPASS" -keypass "$KEYPASS" \
     -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=camweb, O=camweb, C=HR" >/dev/null 2>&1
+    -dname "CN=Photo Transfer, O=Photo Transfer, C=HR" >/dev/null 2>&1
   echo "   made a signing key at $KEYSTORE (keep it: a new one cannot upgrade an install)"
 fi
 "$BT/apksigner" sign \
@@ -79,9 +85,9 @@ fi
   --ks-key-alias "$ALIAS" \
   --min-sdk-version 10 \
   --v1-signing-enabled true --v2-signing-enabled false --v3-signing-enabled false \
-  --out "$ROOT/dist/camweb.apk" "$OUT/app.aligned.apk"
+  --out "$ROOT/dist/photo-transfer.apk" "$OUT/app.aligned.apk"
 
 mkdir -p "$ROOT/dist"
 echo
-echo "built $(du -h "$ROOT/dist/camweb.apk" | cut -f1)  ->  dist/camweb.apk"
-"$BT/apksigner" verify --print-certs "$ROOT/dist/camweb.apk" | head -4
+echo "built $(du -h "$ROOT/dist/photo-transfer.apk" | cut -f1)  ->  dist/photo-transfer.apk"
+"$BT/apksigner" verify --print-certs "$ROOT/dist/photo-transfer.apk" | head -4

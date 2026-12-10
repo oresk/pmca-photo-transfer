@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 /**
  * Parses the request head only (request line + headers). Bodies are ignored:

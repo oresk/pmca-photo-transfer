@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 /** A response the router decided on. Never thrown at the network layer. */
 public final class HttpException extends Exception {

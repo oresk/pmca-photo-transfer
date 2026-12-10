@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 import java.io.IOException;
 import java.net.DatagramPacket;
@@ -43,7 +43,7 @@ public final class CaptiveDns implements Runnable {
             // hotspot interface, and which one it is does not matter here
             socket = new DatagramSocket(port);
             CaptiveDns dns = new CaptiveDns(socket, address.getAddress(), platform);
-            Thread t = new Thread(dns, "camweb-dns");
+            Thread t = new Thread(dns, "phototransfer-dns");
             t.setDaemon(true);
             t.start();
             platform.log("captive dns: answering every name with " + ip + " on port " + port);

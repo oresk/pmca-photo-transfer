@@ -5,7 +5,7 @@
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-cd "$ROOT"
+cd "$ROOT" || exit 1
 JAVA_HOME=${JAVA_HOME:-$HOME/toolchains/jdk17}
 
 pass=0
@@ -23,7 +23,7 @@ echo "== building the host simulator"
 ./tools/build-host.sh >/dev/null || { echo "build failed"; exit 1; }
 
 log=$(mktemp)
-"$JAVA_HOME/bin/java" -cp out/host/classes camweb.host.HostMain \
+"$JAVA_HOME/bin/java" -cp out/host/classes phototransfer.host.HostMain \
   --card cards/dev --port 0 --kbps 0 --latency 0 >"$log" 2>&1 &
 pid=$!
 trap 'kill $pid 2>/dev/null; rm -f "$log"' EXIT

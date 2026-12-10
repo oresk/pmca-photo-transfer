@@ -1,9 +1,9 @@
-package camweb.host;
+package phototransfer.host;
 
-import camweb.CardIndex;
-import camweb.Preview;
-import camweb.Router;
-import camweb.Server;
+import phototransfer.CardIndex;
+import phototransfer.Preview;
+import phototransfer.Router;
+import phototransfer.Server;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -88,7 +88,7 @@ public final class HostMain {
         HostPlatform platform = new HostPlatform(card, web, model, firmware, kbps, latency);
         if (dnsPort > 0) {
             // what the camera tries on port 53; here it can be tested with dig
-            camweb.CaptiveDns.start(platform, dnsPort, dnsIp);
+            phototransfer.CaptiveDns.start(platform, dnsPort, dnsIp);
         }
         DevRoutes dev = new DevRoutes(platform);
         Router router = new Router(platform, dev);
@@ -98,7 +98,7 @@ public final class HostMain {
 
         SimpleDateFormat clock = new SimpleDateFormat("HH:mm:ss");
         System.out.println();
-        System.out.println("  camweb host simulator  ·  " + model + " fw " + firmware);
+        System.out.println("  phototransfer host simulator  ·  " + model + " fw " + firmware);
         System.out.println("  card    " + card.getAbsolutePath());
         System.out.println("  web     " + web.getAbsolutePath());
         System.out.println("  link    " + (kbps <= 0 ? "unlimited" : kbps / 1000 + " MB/s")
@@ -122,9 +122,9 @@ public final class HostMain {
      */
     private static void qr(String payload) throws IOException {
         if (payload == null || payload.length() == 0) {
-            payload = camweb.Qr.wifiPayload("DIRECT-ab12:ILCE-6000", "4f8k2m9q");
+            payload = phototransfer.Qr.wifiPayload("DIRECT-ab12:ILCE-6000", "4f8k2m9q");
         }
-        camweb.Qr qr = camweb.Qr.of(payload);
+        phototransfer.Qr qr = phototransfer.Qr.of(payload);
         File out = new File("out/qr.pbm");
         out.getParentFile().mkdirs();
         FileOutputStream f = new FileOutputStream(out);

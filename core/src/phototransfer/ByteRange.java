@@ -1,4 +1,4 @@
-package camweb;
+package phototransfer;
 
 /** Range: bytes=… parsing, the way a browser's <img>/audio/video asks for it. */
 public final class ByteRange {

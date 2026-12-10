@@ -1,11 +1,11 @@
-package camweb;
+package phototransfer;
 
 import java.io.IOException;
 
 /** Entry point shared by the camera app and the host simulator. */
-public final class CamWeb {
+public final class PhotoTransfer {
 
-    private CamWeb() {
+    private PhotoTransfer() {
     }
 
     public static Server start(Platform platform, Router.Extra extra, int port) throws IOException {
