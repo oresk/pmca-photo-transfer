@@ -29,6 +29,11 @@ public final class Server implements Runnable {
 
     private final AtomicLong requests = new AtomicLong();
     private final AtomicLong bytesSent = new AtomicLong();
+    // what the phone asked for most recently: the one line that says whether the
+    // page is idle, scrolling thumbnails, or pulling a 25 MB original
+    private volatile String lastRequest = "-";
+    private volatile int lastStatus;
+    private volatile long lastMs;
     private final long startedAt = System.currentTimeMillis();
 
     public Server(Platform platform, Router router, int port) {
@@ -50,6 +55,19 @@ public final class Server implements Runnable {
 
     public long bytesSent() {
         return bytesSent.get();
+    }
+
+    /** e.g. "GET /api/thumb"; "-" before anything was served */
+    public String lastRequest() {
+        return lastRequest;
+    }
+
+    public int lastStatus() {
+        return lastStatus;
+    }
+
+    public long lastMilliseconds() {
+        return lastMs;
     }
 
     /** how many request slots are in use right now (0..maxConnections) */
@@ -187,6 +205,11 @@ public final class Server implements Runnable {
                 requests.incrementAndGet();
                 bytesSent.addAndGet(sent);
                 long ms = System.currentTimeMillis() - t0;
+                if (status != 0) {
+                    lastRequest = what;
+                    lastStatus = status;
+                    lastMs = ms;
+                }
                 if (status == 0) {
                     platform.log("preconnect: client left without a request (" + ms + "ms)");
                 } else {

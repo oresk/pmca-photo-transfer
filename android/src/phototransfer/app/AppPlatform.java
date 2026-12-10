@@ -338,6 +338,18 @@ public final class AppPlatform implements Platform {
         }
     }
 
+    private volatile int walkFiles = -1;
+    private volatile long walkMs;
+
+    /** how many entries the last card walk found, and how long it took */
+    public int lastWalkFiles() {
+        return walkFiles;
+    }
+
+    public long lastWalkMs() {
+        return walkMs;
+    }
+
     public List<CardIndex.Item> listFiles(boolean refresh) throws IOException {
         long now = System.currentTimeMillis();
         synchronized (this) {
@@ -347,7 +359,9 @@ public final class AppPlatform implements Platform {
             long t0 = now;
             cache = CardIndex.list(card);
             cacheAt = now;
-            log("card walk: " + cache.size() + " files in " + (System.currentTimeMillis() - t0) + "ms");
+            walkMs = System.currentTimeMillis() - t0;
+            walkFiles = cache.size();
+            log("card walk: " + walkFiles + " files in " + walkMs + "ms");
             return cache;
         }
     }

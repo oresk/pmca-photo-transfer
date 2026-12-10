@@ -53,7 +53,9 @@ public class MainActivity extends Activity
     private TextView footer;
     private android.view.View dbg;
     private TextView dbgRequests;
-    private TextView dbgClients;
+    private TextView dbgActive;
+    private TextView dbgLast;
+    private TextView dbgCard;
     private TextView dbgUptime;
     private TextView dbgPort;
     private boolean debugOn;
@@ -115,7 +117,9 @@ public class MainActivity extends Activity
         footer = (TextView) findViewById(R.id.footer);
         dbg = findViewById(R.id.dbg);
         dbgRequests = (TextView) findViewById(R.id.dbg_requests);
-        dbgClients = (TextView) findViewById(R.id.dbg_clients);
+        dbgActive = (TextView) findViewById(R.id.dbg_active);
+        dbgLast = (TextView) findViewById(R.id.dbg_last);
+        dbgCard = (TextView) findViewById(R.id.dbg_card);
         dbgUptime = (TextView) findViewById(R.id.dbg_uptime);
         dbgPort = (TextView) findViewById(R.id.dbg_port);
         qr = (ImageView) findViewById(R.id.qr);
@@ -954,7 +958,9 @@ public class MainActivity extends Activity
         }
         if (server == null) {
             dbgRequests.setText("REQUESTS   \u2014");
-            dbgClients.setText("CLIENTS    \u2014");
+            dbgActive.setText("ACTIVE     \u2014");
+            dbgLast.setText("LAST       \u2014");
+            dbgCard.setText("CARD       \u2014");
             dbgUptime.setText("UPTIME     \u2014");
             dbgPort.setText("PORT       \u2014");
             return;
@@ -964,8 +970,19 @@ public class MainActivity extends Activity
                 ? (sent / 1024) + " kB"
                 : (sent / 1024 / 1024) + " MB";
         dbgRequests.setText("REQUESTS   " + server.requests() + "  \u00b7  " + size + " sent");
-        dbgClients.setText("CLIENTS    " + server.activeConnections()
+        // "active" is requests being served right now: one response per
+        // connection, so it is also how many of the slots are busy
+        dbgActive.setText("ACTIVE     " + server.activeConnections()
                 + " of " + platform.maxConnections());
+        // the single most useful line when the page feels stuck: is the phone
+        // asking for anything, and what did the camera answer
+        dbgLast.setText("LAST       " + server.lastRequest()
+                + (server.lastStatus() == 0 ? "" : " " + server.lastStatus()
+                + " " + server.lastMilliseconds() + "ms"));
+        dbgCard.setText(platform.lastWalkFiles() < 0
+                ? "CARD       not read yet"
+                : "CARD       " + platform.lastWalkFiles() + " files  \u00b7  "
+                  + platform.lastWalkMs() + " ms");
         long up = server.uptime() / 1000;
         dbgUptime.setText(String.format("UPTIME     %02d:%02d:%02d",
                 up / 3600, (up / 60) % 60, up % 60));

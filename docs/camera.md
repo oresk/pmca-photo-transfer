@@ -212,11 +212,18 @@ what the app is doing:
 
 ```
 DEBUG
-REQUESTS   142  ·  3.4 MB sent
-CLIENTS    3 of 12
+REQUESTS   142  ·  3.4 MB sent      everything served since the server started
+ACTIVE     2 of 12                  requests being served right now
+LAST       GET /api/thumb 200 8ms   the newest answer, and how long it took
+CARD       262 files  ·  364 ms     the last card walk (FUSE is what is slow)
 UPTIME     00:42:07
 PORT       8080  ·  fw 3.21
 ```
+
+`LAST` is the line to read when the page feels stuck: it says whether the phone is
+still asking for anything, and what the camera answered. In hotspot mode the
+status line above says *"a device joined the Wi-Fi"* when a phone connects, which
+is the only place a client's arrival is announced.
 
 `/__dev/debug?on=1` does the same over HTTP, which is how the screenshots in this
 document were taken.
