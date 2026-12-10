@@ -1,0 +1,76 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  # The camera's server has no unit tests: it is checked by starting it and
+  # poking every endpoint, which is what tools/check.sh does. This job is that
+  # script, plus the two cheap guards that keep the build honest.
+  protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # tools/make-fake-card.py draws the synthetic card with Pillow
+      - name: pillow
+        run: python3 -m pip install --quiet pillow
+
+      # compiles core/ against the camera's own API level (android-10), which is
+      # the whole point of the platform pin: a stray java.nio.file fails here
+      - name: sdk subsystem
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-10" >/dev/null
+
+      - name: build
+        run: tools/build-host.sh
+
+      - name: protocol checks
+        run: tools/check.sh
+
+      - name: the page's own logic
+        run: node --test tools/test-web.mjs
+
+      - name: the shell scripts
+        run: shellcheck -S warning tools/*.sh
+
+      - name: the page is at least parseable
+        run: |
+          node --check web/app.js
+          node --check web/core.js
+
+  # The APK is the artifact most people will install, so build it too: d8 and
+  # apksigner catch a class the camera's runtime would not have.
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: sdk
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install "build-tools;30.0.3" "platforms;android-10" >/dev/null
+
+      - name: build
+        run: tools/build-apk.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photo-transfer-apk
+          path: dist/photo-transfer.apk
