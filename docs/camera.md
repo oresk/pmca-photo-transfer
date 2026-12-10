@@ -10,6 +10,30 @@ the code, and the page serves a real 260-file RAW+JPEG card. What that first
 session on the body taught us is in [What the camera actually said](#what-the-camera-actually-said),
 and the checklist below is what to re-check after every change.
 
+## The icon in the Application List
+
+Measured from Sony's own launcher (`/system/app/ScalarALauncher.apk`), not guessed:
+each tile is 208 x 175 px, with a 68 px label area and an **icon ImageView of
+72 x 96 px**, `scaleType=FIT_CENTER`.
+
+72 x 96 is not a typo: on this panel that is 7.47 x 7.48 mm, square on the glass —
+the same 4/3 compensation as everything else here. Sony's own apps ship exactly that
+size, in `drawable-nodpi` so no density scaling touches them:
+
+| app | icon |
+|---|---|
+| Application Management | `s_16_dd_parts_app_icon_manager.png`, 72 x 96, nodpi |
+| PlayMemories Camera Apps | `s_16_dd_parts_app_icon_market.png`, 72 x 96, nodpi |
+| this app | `res/drawable-nodpi/icon.png`, 72 x 96 |
+
+A square icon is the wrong shape twice over: `FIT_CENTER` fits it to 72 px wide and
+leaves 12 px of the slot empty top and bottom, and drawn square the glass stretches
+it 4/3 wide. This app shipped exactly that (a 96 x 96 PNG in the mdpi bucket) until
+the layout above was read.
+
+The two-line labels are literal newlines in the manifest's label —
+`'PlayMemories\nCamera Apps'` — not wrapping. Ours is one line, and fits.
+
 ## Install
 
 1. `tools/build-apk.sh` → `dist/photo-transfer.apk`
