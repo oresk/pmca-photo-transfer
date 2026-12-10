@@ -12,18 +12,23 @@ and the checklist below is what to re-check after every change.
 
 ## Install
 
-1. `tools/build-apk.sh` → `dist/camweb.apk`
+1. `tools/build-apk.sh` → `dist/photo-transfer.apk`
 2. On the camera: `MENU → Setup → USB Connection → Mass Storage`, then plug in.
 3. On the computer, [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE):
-   * GUI: `pmca-gui.exe` → *Install app* → *Select an apk* → `dist/camweb.apk` → *Install selected app*
-   * CLI: `pmca-console install -f dist/camweb.apk`
+   * GUI: `pmca-gui.exe` → *Install app* → *Select an apk* → `dist/photo-transfer.apk` → *Install selected app*
+   * CLI: `pmca-console install -f dist/photo-transfer.apk`
 4. The camera flickers and switches modes on its own for about a minute. Go by
    the computer's `Task completed successfully`, not by the camera's screen.
 5. Unplug, power-cycle, then `MENU → Application → Application List → Photo Transfer`.
 
-The APK is signed with `~/.keys/camweb.keystore`, generated on first build.
+The APK is signed with `~/.keys/photo-transfer.keystore`, generated on first build.
 **Keep it**: an install signed with another key cannot replace this one — the app
 would have to be removed first.
+
+> **Upgrading from an early build:** those were installed as `camweb.app` under a
+> different signer. Uninstall that one from *Application List* first; Android
+> treats the two as unrelated apps, so leaving it installed just gives you two
+> icons and two servers competing for port 8080.
 
 ## What it does when opened
 
@@ -42,7 +47,7 @@ cleared.
 
 ### Keys — as measured on an ILCE-6000
 
-These are read off `CAMWEB/LOG.TXT`, not from documentation: everything except
+These are read off `PHOTOTRANSFER/LOG.TXT`, not from documentation: everything except
 the four-way, centre and MENU arrives with **keyCode 0**, so the scan code is the
 only thing worth switching on.
 
@@ -132,12 +137,12 @@ adds *"— centre to try again"*, which re-runs the whole search without leaving
 the app. The last key press (key code and scan code) is shown in the footer, so
 the mapping can be found on any body without guesswork.
 
-Logs go to `CAMWEB/LOG.TXT` on the card (8.3 name, because the card's FUSE layer
+Logs go to `PHOTOTRANSFER/LOG.TXT` on the card (8.3 name, because the card's FUSE layer
 takes nothing longer). It is readable over USB Mass Storage without any tools.
 
 ## What the camera actually said
 
-First session, real card, firmware 3.21 — from `CAMWEB/LOG.TXT`:
+First session, real card, firmware 3.21 — from `PHOTOTRANSFER/LOG.TXT`:
 
 ```
 listening on port 8080 (card /mnt/sdcard, 0 kB/s, 0 ms latency)
@@ -183,11 +188,11 @@ Run these in order; each one tells you which layer broke.
 
 | # | check | if it fails |
 |---|---|---|
-| 1 | app appears in `Application List` and opens without crashing | install again; check `CAMWEB/LOG.TXT` exists |
+| 1 | app appears in `Application List` and opens without crashing | install again; check `PHOTOTRANSFER/LOG.TXT` exists |
 | 2 | status line goes from *starting…* to *ready — join this network* | the Direct broadcast never arrived. `LOG.TXT` will say `hotspot: …`. Try `MENU → Wireless → Airplane Mode → Off`, and `Wi-Fi → Single connection` |
 | 3 | the LCD shows a network name and a password | `startGo` found no configuration, or `getPreSharedKey` returned null |
 | 4 | the QR code appears and the phone camera offers to join | compare with `/__dev/qr?ssid=…&pass=…` on the host, which is verified to decode |
-| 5 | the phone gets an IP on `192.168.122.1` and the page loads | `adb logcat -s camweb` (below); also try `curl` from a laptop joined to the same network |
+| 5 | the phone gets an IP on `192.168.122.1` and the page loads | `adb logcat -s phototransfer` (below); also try `curl` from a laptop joined to the same network |
 | 6 | the grid fills with thumbnails | if the page loads but the grid is empty, the card walk is the problem: `CARDWEB/LOG.TXT` plus the `count` in `/api/info` |
 | 7 | tapping a photo shows a preview, Share opens the share sheet | preview extraction on real Sony files — see below |
 | 8 | *Original* downloads the RAW | `Range` handling; a 25 MB file should take ~25 s at the camera's speed |
@@ -289,7 +294,7 @@ devices pulling at once. The floor is the card, not the constant: about
 The bigger lever, if the grid ever feels slow again, is to stop asking 130 times:
 a thumbnail is ~7 KB, so a 300-entry RAM cache would cost about 2 MB and make
 every repeat view instant. Note also that thumbnails already carry
-`Cache-Control: max-age=300`, which is why a second page load in the same browser
+`Cache-Control: max-age=3600`, which is why a second page load in the same browser
 reads `0 ms` per thumbnail - measure with a cache-busting URL or you will be
 timing the browser, not the camera.
 
@@ -300,9 +305,9 @@ Install [OpenMemories: Tweak](https://github.com/ma1co/OpenMemories-Tweak) once
 with the camera joined to your home Wi-Fi:
 
 ```bash
-adb connect 192.168.x.y:5555
-adb install -r dist/camweb.apk
-adb logcat -s camweb
+adb connect <camera-ip>:5555
+adb install -r dist/photo-transfer.apk
+adb logcat -s phototransfer
 ```
 
 That turns a two-minute USB install cycle into a few seconds — but not for the
@@ -315,11 +320,11 @@ moment you press MENU the camera disappears from the network and the next instal
 has no channel. Put a file on the card to keep it up:
 
 ```bash
-adb shell "echo on > /mnt/sdcard/CAMWEB/KEEPWIFI"   # keep Wi-Fi on exit
-adb shell "rm /mnt/sdcard/CAMWEB/KEEPWIFI"          # back to normal
+adb shell "echo on > /mnt/sdcard/PHOTOTRANSFER/KEEPWIFI"   # keep Wi-Fi on exit
+adb shell "rm /mnt/sdcard/PHOTOTRANSFER/KEEPWIFI"          # back to normal
 ```
 
-The log then says `pause: keeping Wi-Fi on for development (CAMWEB/KEEPWIFI)`
+The log then says `pause: keeping Wi-Fi on for development (PHOTOTRANSFER/KEEPWIFI)`
 instead of `pause: stopping radio then server`.
 
 #### A dev camera serves the page uncached
@@ -327,25 +332,25 @@ instead of `pause: stopping radio then server`.
 Assets normally carry `max-age=300`, which is right for a camera that will never
 change, and wrong for one that is redeployed every few minutes: a browser reload
 is *not* enough to pick up a new `app.js`, and you end up debugging a build you
-installed an hour ago. With `CAMWEB/KEEPWIFI` present, `assetCacheSeconds()`
+installed an hour ago. With `PHOTOTRANSFER/KEEPWIFI` present, `assetCacheSeconds()`
 returns 0 and the page is served `no-cache`, so a reload always shows what was
 just installed. Delete the marker and the 5-minute cache comes back.
 
 #### `am start` works only from some foreground apps
 
-On this body `adb shell am start -n camweb.app/.MainActivity` is refused with
+On this body `adb shell am start -n phototransfer.app/.MainActivity` is refused with
 *"current activity is being kept for the user"* when our app **or the Sony
 launcher** holds the foreground, but it **succeeds** when a third-party app is in
 front — and starting *another* app is always allowed, even while ours is resumed.
 That closes the loop, because installing needs our app out of the foreground:
 
 ```bash
-tools/camera-deploy.sh          # build first: it installs dist/camweb.apk
-tools/camera-deploy.sh --no-install
+tools/camera.sh deploy             # build first: it installs dist/photo-transfer.apk
+tools/camera.sh deploy --no-install
 ```
 
-The script starts OpenMemories Tweak (which pauses our app and, with
-`CAMWEB/KEEPWIFI`, leaves the Wi-Fi up), installs, starts our app again, and saves
+The subcommand starts OpenMemories Tweak (which pauses our app and, with
+`PHOTOTRANSFER/KEEPWIFI`, leaves the Wi-Fi up), installs, starts our app again, and saves
 `/tmp/lcd.png` plus `/tmp/lcd-glass.png` — the same screenshot stretched 1.338x so
 it matches the 66 x 37 mm panel instead of the 4:3 framebuffer. Nothing to press.
 
@@ -372,7 +377,7 @@ it matches the 66 x 37 mm panel instead of the 4:3 framebuffer. Nothing to press
 
 `MENU → Application → Application Management → Manage and Remove → Photo Transfer`.
 Nothing on the card is touched, and no camera setting is changed — this app only
-writes `CAMWEB/LOG.TXT`.
+writes `PHOTOTRANSFER/LOG.TXT`.
 
 ## Gotchas found on the real body
 
@@ -397,7 +402,7 @@ writes `CAMWEB/LOG.TXT`.
   the camera is awake.
 * **The Application List took the label from `resources.arsc`, not from the
   manifest.** With `android:label="Photo Transfer"` written literally in the
-  manifest, the camera listed the app as `camweb.app.mainactivity`. The string
+  manifest, the camera listed the app as `phototransfer.app.mainactivity`. The string
   has to live in `res/values/strings.xml` and be referenced as
   `@string/app_name` — same for the icon, which is now declared on the activity
   as well as the application.
@@ -408,7 +413,7 @@ writes `CAMWEB/LOG.TXT`.
   does it.)
 * **NFC** is Sony's own static tag on this generation; the app probes
   `NfcAdapter.getDefaultAdapter()` at start-up and writes the verdict to
-  `CAMWEB/LOG.TXT` (`nfc: no adapter` / `adapter present, enabled=…`).
+  `PHOTOTRANSFER/LOG.TXT` (`nfc: no adapter` / `adapter present, enabled=…`).
 
 ## Risks, honestly
 

@@ -12,14 +12,41 @@
  * order in the folder is the order in the app.
  */
 
-import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const PORT = Number(process.env.CDP_PORT || 9333);
 const BASE = process.env.BASE || 'http://127.0.0.1:8080';
 const OUT = new URL('../docs/screens/', import.meta.url).pathname;
 const CHROME = process.env.CHROME || 'google-chrome';
+
+// ImageMagick, if it is around: screenshots are 2x on the wire (they are a
+// phone's screen) and are written at 1x with a 256-colour palette, which is
+// four to eight times smaller and still sharp on the page. Without it the raw
+// captures are kept, at ~20x the repository size, so it is a soft dependency.
+const MAGICK = has('convert') && has('montage');
+
+function has(command) {
+  try {
+    execFileSync('sh', ['-c', 'command -v ' + command], { stdio: 'ignore' });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/** 780x1688 TrueColor -> 390x844 PNG8: 1.9 MB -> 180 KB */
+function shrink(file) {
+  if (!MAGICK) return;
+  const tmp = file + '.tmp';
+  execFileSync('convert', [file, '-resize', '50%',
+    // Floyd-Steinberg rather than the default: 256 colours on a sky gradient
+    // bands without it, and a dithered palette is smaller than truecolour
+    '-dither', 'FloydSteinberg', '-colors', '256', '-depth', '8',
+    'PNG8:' + tmp]);
+  renameSync(tmp, file);
+}
 
 // a phone, which is what this thing is for
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
@@ -32,7 +59,7 @@ const only = process.argv.slice(2);
 const chrome = spawn(CHROME, [
   '--headless=new',
   `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=/tmp/camweb-shots-${PORT}`,
+  `--user-data-dir=/tmp/photo-transfer-shots-${PORT}`,
   '--no-first-run',
   '--no-default-browser-check',
   '--hide-scrollbars',
@@ -110,7 +137,9 @@ async function shoot(name) {
   const { data } = await send('Page.captureScreenshot', { format: 'png' });
   const missing = failures.splice(0);
   missing.forEach(m => console.log('  ! ' + name + ': ' + m));
-  writeFileSync(OUT + name + '.png', Buffer.from(data, 'base64'));
+  const file = OUT + name + '.png';
+  writeFileSync(file, Buffer.from(data, 'base64'));
+  shrink(file);
   shotCount++;
   console.log('  ' + name + '.png');
 }
@@ -240,7 +269,7 @@ if (wanted('grid-flat')) {
 // the gold "new" filter - only offered when something is newer than last look
 if (wanted('filter-new')) {
   await theme('dark');
-  const seed = await preload(`try { localStorage.setItem('camweb.lastSeen', String(Date.now() - 90 * 864e5)); } catch (e) {}`);
+  const seed = await preload(`try { localStorage.setItem('phototransfer.lastSeen', String(Date.now() - 90 * 864e5)); } catch (e) {}`);
   await open();
   await unpreload(seed);
   await sleep(500);
@@ -249,7 +278,7 @@ if (wanted('filter-new')) {
   await is('the new filter is on', "/new/i.test((document.querySelector('#filters button.on')||{}).textContent || '')");
   await settle();
   await shoot('05-filter-new');
-  await evaluate(`try { localStorage.removeItem('camweb.lastSeen'); } catch (e) {}`);
+  await evaluate(`try { localStorage.removeItem('phototransfer.lastSeen'); } catch (e) {}`);
 }
 
 // the same page on the smallest phone still in use
@@ -377,6 +406,17 @@ if (wanted('desktop')) {
   await sleep(1800);
   await shoot('16-desktop-viewer');
   await viewport(PHONE);
+}
+
+// one image with every state on it, for the README and for reviewing a change
+if (MAGICK && shotCount > 0) {
+  const tiles = readdirSync(OUT).filter(f => /^\d\d-.*\.png$/.test(f)).sort()
+    .map(f => OUT + f);
+  execFileSync('montage', [...tiles,
+    '-tile', '4x', '-geometry', '+8+8', '-background', '#17191c',
+    '-dither', 'FloydSteinberg', '-colors', '256', '-depth', '8',
+    'PNG8:' + OUT + 'contact-sheet.png']);
+  console.log('  contact-sheet.png');
 }
 
 console.log(`${shotCount} screens in docs/screens/`);

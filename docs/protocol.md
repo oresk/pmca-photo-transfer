@@ -1,8 +1,9 @@
 # The protocol
 
 Plain HTTP/1.1 on port 8080, no authentication, no cookies, no TLS. One
-response per connection (`Connection: close`), at most six connections at once,
-bodies streamed in 32 KB chunks. Every path is a path **relative to the card
+response per connection (`Connection: close`), bodies streamed in 32 KB chunks,
+and at most twelve connections at once on the camera (six in the simulator,
+where the link is not the point). Every path is a path **relative to the card
 root** with `/` separators, and every path is canonicalised: `..`, `.`, empty
 segments, absolute paths, backslashes and symlinks leading out are refused with
 400.
@@ -13,7 +14,7 @@ any request.
 ## `GET /api/info`
 
 ```json
-{"app":"camweb","version":"0.1.0","protocol":1,
+{"app":"photo-transfer","version":"0.1.0","protocol":1,
  "model":"ILCE-6000","firmware":"3.21","count":260,
  "card":"/mnt/sdcard"}
 ```
@@ -131,7 +132,7 @@ Every field is optional; anything the file does not carry is simply absent.
 ## `GET /api/log?lines=<n>`
 
 The last `n` lines (default 200, max 2000) of the same log that is appended to
-`CAMWEB/LOG.TXT` on the card. This is the single most useful endpoint on the
+`PHOTOTRANSFER/LOG.TXT` on the card. This is the single most useful endpoint on the
 camera: it is how the card walk, the joins, the battery and every keypress are
 read back without a cable.
 
@@ -145,7 +146,7 @@ doing without a second person holding a phone. 640×480, ~26 KB.
 
 The simulator answers `/__dev/state`, `/__dev/scenario`, `/__dev/qr`. The camera
 app answers `/__dev/state`, `/__dev/mode`, `/__dev/press`, `/__dev/status` and
-`/__dev/wifi` **only while `CAMWEB/KEEPWIFI` exists on the card**, so a camera
+`/__dev/wifi` **only while `PHOTOTRANSFER/KEEPWIFI` exists on the card**, so a camera
 that is being used for pictures never exposes them. They exist so LCD states can
 be driven and photographed from a laptop instead of by pressing keys.
 
