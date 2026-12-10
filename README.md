@@ -36,8 +36,8 @@ code to join it.
 
 ![the camera panel in hotspot mode](docs/screens/framed-camera-hotspot.png)
 
-One code at a time; the wheel, the four-way or `AEL` steps to the other. The bottom
-line is the battery, and it is the camera's.
+One code at a time; the wheel or the four-way steps to the other. The bottom line
+is the battery, and it is the camera's.
 
 ## The page
 
