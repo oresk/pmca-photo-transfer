@@ -1,4 +1,4 @@
-/* camweb — the phone side of the camera's little web server.
+/* Photo Transfer — the phone side of the camera's little web server.
  *
  * No framework, no build step: it is served by the camera itself, so it has to
  * work in whatever browser is on the phone, from an origin with no internet.
@@ -18,6 +18,11 @@
  */
 (function () {
   'use strict';
+
+  // pure helpers live in core.js so they can be tested without a browser
+  var PT = window.PT;
+  var bytes = PT.bytes, when = PT.when, dayLabel = PT.dayLabel;
+  var baseName = PT.baseName, group = PT.group, shapeOf = PT.shapeOf;
 
   var API = {
     info: '/api/info',
@@ -64,7 +69,7 @@
   // does not, and pretending otherwise just downloads the file
   var canShare = (typeof navigator.share === 'function') && window.isSecureContext !== false;
 
-  state.grouped = store.get('camweb.grouped', '1') !== '0';
+  state.grouped = store.get('phototransfer.grouped', '1') !== '0';
 
   var el = {
     model: document.getElementById('model'),
@@ -103,11 +108,11 @@
   // --- small helpers -------------------------------------------------------
 
   function lastSeen() {
-    return parseInt(store.get('camweb.lastSeen', '0'), 10) || 0;
+    return parseInt(store.get('phototransfer.lastSeen', '0'), 10) || 0;
   }
 
   function rememberSeen(when) {
-    store.set('camweb.lastSeen', String(when));
+    store.set('phototransfer.lastSeen', String(when));
   }
 
   function enc(p) { return encodeURIComponent(p); }
@@ -117,21 +122,10 @@
   function previewURL(f) { return API.preview + 'size=mid&p=' + enc(f.p); }
   function fileURL(f) { return API.file + enc(f.p); }
 
-  function bytes(n) {
-    if (n < 1024) return n + ' B';
-    if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
-    return (n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0) + ' MB';
-  }
-
-  function when(ms) {
-    var d = new Date(ms);
-    var now = new Date();
-    var time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-    if (d.toDateString() === now.toDateString()) return 'Today ' + time;
-    var yest = new Date(now.getTime() - 864e5);
-    if (d.toDateString() === yest.toDateString()) return 'Yesterday ' + time;
-    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + time;
-  }
+  // what this card's pictures look like, learned from the thumbnails themselves
+  var votes = {};
+  var waiting = [];                   // tiles whose own thumbnail said nothing
+  var picture = 0;
 
   /**
    * Sony does not resize the picture into its fixed-size thumbnail frame, it
@@ -147,21 +141,6 @@
    * @return {number} the picture's width/height, or 0 when this thumbnail says
    *         nothing useful
    */
-  var SHAPES = [1.5, 4 / 3, 16 / 9];
-  var picture = 0;                    // what this card's pictures look like
-  var votes = {};
-  var waiting = [];                   // tiles whose own thumbnail said nothing
-
-  function shapeOf(c) {
-    var wide = c < 1 ? 1 / c : c;
-    for (var i = 0; i < SHAPES.length; i++) {
-      if (Math.abs(wide - SHAPES[i]) / SHAPES[i] < 0.02) {
-        return SHAPES[i];
-      }
-    }
-    return 0;
-  }
-
   var measure = null;
 
   function padding(img) {
@@ -232,20 +211,6 @@
     if (narrow) tile.classList.add('port');
   }
 
-  /**
-   * "Today" / "Yesterday" for the two obvious days, otherwise the full date with
-   * the year: cards go a long time between shoots, and "17 November" alone stops
-   * being enough the moment two years sit next to each other.
-   */
-  function dayLabel(ms) {
-    var d = new Date(ms);
-    var now = new Date();
-    if (d.toDateString() === now.toDateString()) return 'Today';
-    var yest = new Date(now.getTime() - 864e5);
-    if (d.toDateString() === yest.toDateString()) return 'Yesterday';
-    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-  }
-
   /** keep the sticky stack honest: header, then filters, then the day label */
   function syncSticky() {
     var bar = el.bar ? el.bar.offsetHeight : 59;
@@ -253,11 +218,6 @@
     var root = document.documentElement.style;
     root.setProperty('--bar-h', bar + 'px');
     root.setProperty('--sticky-h', (bar + filters) + 'px');
-  }
-
-  function baseName(p) {
-    var i = p.lastIndexOf('/');
-    return i < 0 ? p : p.substring(i + 1);
   }
 
   var toastTimer = 0;
@@ -289,37 +249,6 @@
 
   function sleep(ms) {
     return new Promise(function (r) { setTimeout(r, ms); });
-  }
-
-  // --- grouping: one tile per frame, RAW+JPEG pairs collapse ----------------
-
-  function group(files) {
-    var byKey = {};
-    var out = [];
-    files.forEach(function (f) {
-      var key = f.p.replace(/\.[^./]+$/, '').toLowerCase();
-      var g = byKey[key];
-      if (!g) {
-        g = { key: key, jpg: null, raw: null, other: null, t: f.t };
-        byKey[key] = g;
-        out.push(g);
-      }
-      if (f.k === 'jpg') g.jpg = f;
-      else if (f.k === 'arw') g.raw = f;
-      else g.other = f;
-      if (f.t > g.t) g.t = f.t;
-    });
-    out.forEach(function (g) {
-      // what the tile and the viewer show: the JPEG when there is one
-      g.main = g.jpg || g.raw || g.other;
-      g.pair = !!(g.jpg && g.raw);
-      g.kind = g.pair ? 'pair' : g.main.k;
-      g.size = g.main.s;
-    });
-    out.sort(function (a, b) {
-      return b.t !== a.t ? b.t - a.t : (b.main.p < a.main.p ? -1 : 1);
-    });
-    return out;
   }
 
   // --- loading -------------------------------------------------------------
@@ -808,7 +737,7 @@
 
   el.group.addEventListener('click', function () {
     state.grouped = !state.grouped;
-    store.set('camweb.grouped', state.grouped ? '1' : '0');
+    store.set('phototransfer.grouped', state.grouped ? '1' : '0');
     el.group.classList.toggle('on', state.grouped);
     el.group.setAttribute('aria-pressed', state.grouped ? 'true' : 'false');
     renderGrid();
