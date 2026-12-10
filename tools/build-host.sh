@@ -31,9 +31,13 @@ for p in "$SDK/platforms/android-10/android.jar" "$SDK"/platforms/android-*/andr
 done
 
 rm -rf "$OUT"
-mkdir -p "$OUT/classes"
+mkdir -p "$OUT/classes" "$OUT/gen/phototransfer"
+
+# the version lives in the manifest; this is the one generated source in the tree
+"$ROOT/tools/version.sh" > "$OUT/gen/phototransfer/Version.java"
 
 find "$ROOT/core/src" -name '*.java' | sort > "$OUT/core.txt"
+echo "$OUT/gen/phototransfer/Version.java" >> "$OUT/core.txt"
 find "$ROOT/host/src" -name '*.java' | sort > "$OUT/host.txt"
 
 echo "== core: $(wc -l < "$OUT/core.txt") sources"

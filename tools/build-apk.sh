@@ -89,20 +89,11 @@ if [ "${#CARD_DIR}" -gt 8 ] || ! printf '%s' "$CARD_DIR" | grep -q '^[A-Z0-9]\{1
   exit 1
 fi
 
-# The version is written down twice -- the manifest (what Android compares to
-# decide "is this an upgrade") and Router.VERSION (what /api/info and therefore
-# the page report). A release where they disagree ships an app that says 0.1.0
-# on the phone and 0.1.1 in the store, so refuse to build one.
-MANIFEST_VERSION=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$ROOT/android/AndroidManifest.xml")
-CORE_VERSION=$(sed -n 's/.*VERSION = "\([^"]*\)".*/\1/p' "$ROOT/core/src/phototransfer/Router.java")
-if [ -n "$MANIFEST_VERSION" ] && [ "$MANIFEST_VERSION" != "$CORE_VERSION" ]; then
-  echo "version mismatch: AndroidManifest versionName=$MANIFEST_VERSION," >&2
-  echo "Router.VERSION=$CORE_VERSION. Bump both, and versionCode too." >&2
-  exit 1
-fi
-
 rm -rf "$OUT"
-mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/assets" "$OUT/gen"
+mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/assets" "$OUT/gen/phototransfer"
+
+# the version lives in the manifest: this is the class the server reports it from
+"$ROOT/tools/version.sh" > "$OUT/gen/phototransfer/Version.java"
 # apksigner does not create parent directories and dist/ is gitignored, so this
 # has to happen before the sign step: on a fresh clone it does not exist yet
 mkdir -p "$ROOT/dist"

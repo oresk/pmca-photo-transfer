@@ -45,28 +45,28 @@ laptop. It is the only file here whose loss costs somebody an uninstall.
 
 ## The checklist
 
-### 1. Bump the version, in three places
+### 1. Bump the version
 
-```bash
-VERSION=0.1.1
-CODE=2       # versionCode: a counter, never reused, never decreased
+`android/AndroidManifest.xml` is the only place it is written:
+
+```xml
+android:versionCode="3"
+android:versionName="0.1.2"
 ```
 
-| where | what |
-|---|---|
-| `android/AndroidManifest.xml` | `android:versionName="$VERSION"` **and** `android:versionCode="$CODE"` |
-| `core/src/phototransfer/Router.java` | `VERSION = "$VERSION"` — this is what `/api/info` and the page report |
-
-`tools/build-apk.sh` refuses to build when the manifest and `Router.VERSION`
-disagree, which is the mistake that actually happens. `versionCode` is what
-Android compares to decide that a new APK may replace an installed one, so it
-must go up every time — even for a rebuild of the same version.
+`versionCode` is a counter Android compares to decide that a new APK may replace an
+installed one: it goes up every time, even for a rebuild of the same version. The
+server reports both — `tools/version.sh` generates `phototransfer.Version` from the
+manifest at build time, so `/api/info` and the `Server:` header cannot disagree with
+the APK. An earlier version of this project kept a second copy in `Router.VERSION`
+and a build-time check that the two matched; a check that exists because a value is
+written twice means the value should be written once.
 
 ### 2. Prove it still works
 
 ```bash
 tools/build-host.sh
-tools/check.sh                  # 33 assertions across the protocol
+tools/check.sh                  # 44 assertions across the protocol
 node --test tools/test-web.mjs  # the pure half of the page
 shellcheck -S warning tools/*.sh
 ```

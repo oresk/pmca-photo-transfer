@@ -16,7 +16,6 @@ public final class Router {
         Response route(HttpRequest req) throws Exception;
     }
 
-    public static final String VERSION = "0.1.1";
     public static final int PROTOCOL = 1;
 
     private final Platform platform;
@@ -181,7 +180,7 @@ public final class Router {
         // never walk the card here: /api/files does that, and on the camera a
         // walk of 260 files is the difference between 300 ms and 9 s
         File root = platform.cardRoot();
-        return "{\"app\":\"photo-transfer\",\"version\":" + Json.str(VERSION)
+        return "{\"app\":\"photo-transfer\",\"version\":" + Json.str(Version.NAME)
                 + ",\"protocol\":" + PROTOCOL
                 + ",\"model\":" + Json.str(platform.model())
                 + ",\"firmware\":" + Json.str(platform.firmware())

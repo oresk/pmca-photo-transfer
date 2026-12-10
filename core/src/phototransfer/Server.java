@@ -331,7 +331,7 @@ public final class Server implements Runnable {
             h.append("Content-Type: ").append(res.contentType).append("\r\n");
             h.append("Content-Length: ").append(res.length()).append("\r\n");
             h.append("Connection: close\r\n");
-            h.append("Server: phototransfer/").append(Router.VERSION).append("\r\n");
+            h.append("Server: phototransfer/").append(Version.NAME).append("\r\n");
             for (java.util.Map.Entry<String, String> e : res.headers.entrySet()) {
                 h.append(e.getKey()).append(": ").append(e.getValue()).append("\r\n");
             }
