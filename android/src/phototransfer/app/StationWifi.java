@@ -330,6 +330,12 @@ final class StationWifi {
                     if (address != 0) {
                         ip = format(address);
                     }
+                    if (ip != null) {
+                        // "it is slow" is usually a signal question, so record the
+                        // answer while it is still true
+                        platform.log("link: " + info.getRssi() + " dBm, "
+                                + info.getLinkSpeed() + " Mbps");
+                    }
                 }
             } catch (Throwable e) {
                 platform.log("wifi state: " + e);

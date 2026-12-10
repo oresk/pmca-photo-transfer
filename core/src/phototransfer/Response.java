@@ -16,6 +16,13 @@ public final class Response {
     public final String contentType;
     public final Map<String, String> headers = new LinkedHashMap<String, String>();
 
+    /**
+     * Why this response exists, in one line, for the log. Null on success: the
+     * log line for a 404 that says only "404" costs the reader a trip to the
+     * code to find out which 404 it was.
+     */
+    public String note;
+
     /** exactly one of these is set (a 0-length body is an empty byte array) */
     public byte[] bytes;
     public File file;
@@ -44,6 +51,7 @@ public final class Response {
     public static Response error(int status, String message) {
         Response r = new Response(status, "application/json; charset=utf-8");
         r.bytes = utf8("{\"error\":" + Json.str(message) + "}");
+        r.note = message;
         return r;
     }
 

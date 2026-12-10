@@ -135,6 +135,8 @@ public class MainActivity extends Activity
 
         platform = new AppPlatform(this);
         platform.setScreenOwner(this);
+        installCrashHandler();
+        logSessionStart();
         wifiAgent = new WifiAgent();
         // app-private, not on the card: the last mode, and the hotspot's name and
         // key so both codes can be drawn before the radio has even started
@@ -148,6 +150,88 @@ public class MainActivity extends Activity
     /** "http://10.0.0.5/" when we got port 80, "http://10.0.0.5:8080/" otherwise */
     private String urlFor(String host) {
         return "http://" + host + (port == 80 ? "" : ":" + port) + "/";
+    }
+
+    /**
+     * The one thing a log is worth having for: a crash that happened on a camera
+     * nobody can reach. The card copy is batched, so without this the last
+     * seconds before the death -- the interesting ones -- would never be written.
+     */
+    /** seconds since the camera booted, as an integer: the clock every line is on */
+    private static long tick() {
+        return android.os.SystemClock.elapsedRealtime() / 1000;
+    }
+
+    private void installCrashHandler() {
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            public void uncaughtException(Thread t, Throwable e) {
+                try {
+                    platform.log("CRASH: uncaught " + e + " in thread \"" + t.getName() + "\"");
+                    platform.log(android.util.Log.getStackTraceString(e).trim());
+                    platform.log("CRASH: heap " + heap()
+                            + ", camera up " + (android.os.SystemClock.elapsedRealtime() / 1000)
+                            + "s, last request " + (server == null ? "-" : server.lastRequest()));
+                    // with a deadline: a crash handler that hangs is worse than a
+                    // crash, because the panel stays on the crashing app forever
+                    Thread flusher = new Thread(new Runnable() {
+                        public void run() {
+                            platform.flushLog();
+                        }
+                    }, "crash-flush");
+                    flusher.setDaemon(true);
+                    flusher.start();
+                    flusher.join(2000);
+                } catch (Throwable ignored) {
+                    // a crash handler that throws is worse than none
+                }
+                if (previous != null) {
+                    previous.uncaughtException(t, e);
+                }
+            }
+        });
+    }
+
+    /**
+     * Everything a stranger's log needs to be actionable without the camera: which
+     * build, on what body, how long the camera had been up, how much room the app
+     * has to work in -- and whether the previous session ended or died.
+     */
+    private void logSessionStart() {
+        String version = "?";
+        String code = "?";
+        try {
+            android.content.pm.PackageInfo info = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0);
+            version = info.versionName;
+            code = String.valueOf(info.versionCode);
+        } catch (Throwable e) {
+            // an unreadable manifest is not worth failing a start over
+        }
+        boolean crashed = platform.wasRunning();
+        platform.setRunning(true);
+
+        long freeMb = -1;
+        try {
+            freeMb = platform.cardRoot().getUsableSpace() / (1024 * 1024);
+        } catch (Throwable e) {
+            // no card, no number
+        }
+        platform.log("photo-transfer " + version + " (" + code + ") on "
+                + platform.model() + " fw " + platform.firmware()
+                + ", camera up " + (android.os.SystemClock.elapsedRealtime() / 1000) + "s"
+                + ", heap max " + (Runtime.getRuntime().maxMemory() / (1024 * 1024)) + " MB"
+                + (freeMb < 0 ? "" : ", card free " + freeMb + " MB"));
+        // The Android subsystem's clock starts at zero when the camera boots, so
+        // a wall-clock date here would be 1970 and a lie. Line times are therefore
+        // time since boot, which is what every other line already shows.
+        long cardClock = platform.cardClock();
+        platform.log("session start at uptime " + tick() + "s"
+                + (cardClock > 0
+                   ? ", camera clock " + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",
+                        java.util.Locale.US).format(new java.util.Date(cardClock))
+                   : "")
+                + (crashed ? " \u2014 the previous session did not exit cleanly" : ""));
     }
 
     @Override
@@ -190,6 +274,7 @@ public class MainActivity extends Activity
         // radio off; it was written when that seemed like a courtesy, and it is
         // gone now that the courtesy is unconditional.
         platform.log("pause: stopping the server (leaving Wi-Fi as the camera has it)");
+        logSessionEnd();
         stopRadio();
         stopServer();
         setAutoPowerOff(true);
@@ -546,6 +631,22 @@ public class MainActivity extends Activity
             hotspot = new DirectHotspot(this, platform, this, wifiAgent);
             hotspot.start();
         }
+    }
+
+    /**
+     * The fingerprint of a session, so a bug report can be read before the
+     * hundred lines above it: how much was served, how much of it failed, and
+     * what the app was costing by the end.
+     */
+    private void logSessionEnd() {
+        if (server == null) {
+            return;
+        }
+        platform.log("session end: " + server.requests() + " requests, "
+                + mb(server.bytesSent()) + " sent, " + server.failures() + " failed, peak "
+                + server.peakConnections() + " connections, up "
+                + (server.uptime() / 1000) + "s, heap " + heap());
+        platform.setRunning(false);
     }
 
     private void stopRadio() {

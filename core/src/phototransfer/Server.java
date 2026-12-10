@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -31,6 +32,9 @@ public final class Server implements Runnable {
     private final AtomicLong bytesSent = new AtomicLong();
     // what the phone asked for most recently: the one line that says whether the
     // page is idle, scrolling thumbnails, or pulling a 25 MB original
+    private final AtomicLong failures = new AtomicLong();
+    private volatile int peakConnections;
+    private final AtomicBoolean greeted = new AtomicBoolean();
     private volatile String lastRequest = "-";
     private volatile int lastStatus;
     private volatile long lastMs;
@@ -68,6 +72,16 @@ public final class Server implements Runnable {
 
     public long lastMilliseconds() {
         return lastMs;
+    }
+
+    /** responses with a 4xx or 5xx status: the count worth reading in a bug report */
+    public long failures() {
+        return failures.get();
+    }
+
+    /** the most request slots ever busy at once */
+    public int peakConnections() {
+        return peakConnections;
     }
 
     /** how many request slots are in use right now (0..maxConnections) */
@@ -123,6 +137,10 @@ public final class Server implements Runnable {
             }
             try {
                 slots.acquire();
+                int busy = slotsMax - slots.availablePermits();
+                if (busy > peakConnections) {
+                    peakConnections = busy;
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 close(s);
@@ -144,6 +162,21 @@ public final class Server implements Runnable {
         }
     }
 
+    /** the first frames of a throwable, for a log somebody else will read */
+    static String trace(Throwable e) {
+        StringBuilder out = new StringBuilder();
+        StackTraceElement[] frames = e.getStackTrace();
+        int n = frames.length < 8 ? frames.length : 8;
+        for (int i = 0; i < n; i++) {
+            out.append("    at ").append(frames[i]).append('\n');
+        }
+        Throwable cause = e.getCause();
+        if (cause != null && cause != e) {
+            out.append("  caused by ").append(cause).append('\n');
+        }
+        return out.toString().trim();
+    }
+
     private final class Connection implements Runnable {
 
         private final Socket socket;
@@ -157,6 +190,7 @@ public final class Server implements Runnable {
             String what = "-";
             int status = 500;
             long sent = 0;
+            Response res = null;
             try {
                 socket.setSoTimeout(15000);
                 socket.setTcpNoDelay(true);
@@ -178,13 +212,25 @@ public final class Server implements Runnable {
                 }
                 req.localAddress = socket.getLocalAddress().getHostAddress();
                 what = req.method + " " + req.path;
-                Response res;
+                // (res is filled by the router below; the finally block logs why)
+                if (greeted.compareAndSet(false, true)) {
+                    // once per session: which browser and which device is asking,
+                    // because "share does nothing" means something different on
+                    // an iPhone than on Android
+                    String ua = req.header("User-Agent");
+                    platform.log("first client: " + socket.getInetAddress().getHostAddress()
+                            + " \u2014 " + (ua == null ? "no user-agent" : ua));
+                }
                 try {
                     res = router.route(req);
                 } catch (HttpException e) {
                     res = Response.error(e.status, e.getMessage());
-                } catch (Exception e) {
+                } catch (Throwable e) {
+                    // Throwable, not Exception: an OutOfMemoryError in a request
+                    // would otherwise kill the connection thread with no trace in
+                    // any log, which is the hardest kind of report to act on.
                     platform.log("router failed: " + e);
+                    platform.log(trace(e));
                     res = Response.error(500, "internal error");
                 }
                 status = res.status;
@@ -210,10 +256,17 @@ public final class Server implements Runnable {
                     lastStatus = status;
                     lastMs = ms;
                 }
+                if (status >= 400) {
+                    failures.incrementAndGet();
+                }
                 if (status == 0) {
                     platform.log("preconnect: client left without a request (" + ms + "ms)");
                 } else {
-                    platform.log(what + " " + status + " " + sent + "B " + ms + "ms");
+                    platform.log(what + " " + status + " " + sent + "B " + ms + "ms"
+                            + (ms > 1500 ? "  SLOW" : ""));
+                    if (status >= 400 && res != null && res.note != null) {
+                        platform.log("  because: " + res.note);
+                    }
                 }
                 close(socket);
                 slots.release();

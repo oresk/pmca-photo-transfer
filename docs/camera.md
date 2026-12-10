@@ -625,6 +625,48 @@ answer would be to log less, not to move it, because there is nowhere to move it
 to — the alternative is the camera's internal flash, which is smaller, has no
 filesystem we may write to, and is the one thing that cannot be replaced.
 
+## Diagnosing a report from a stranger
+
+Somebody has a phone, a camera and a problem. You have a text file. This is what
+should be in it, and what to look at first.
+
+**What to ask for.** `PHOTOXFR/LOG.TXT` from the card, or — easier for them —
+`http://<camera>:8080/api/log?lines=2000` in a browser, saved as text. Ask for the
+whole file: the interesting part is usually the twenty lines *before* what they
+noticed.
+
+**What the app writes by itself.**
+
+| line | why it is there |
+|---|---|
+| `photo-transfer 0.1.0 (1) on ILCE-6000 fw 3.21, camera up 107s, heap max 24 MB, card free 3551 MB` | which build, on what body, in how much room |
+| `session start at uptime 107s, camera clock 2026-12-10 16:10` | when, in the camera's own time — and whether the previous session ended (`the previous session did not exit cleanly` when it did not) |
+| `first client: 192.168.80.138 — Mozilla/5.0 (iPhone…)` | which browser asked first; "share does nothing" means something different on an iPhone |
+| `CRASH: uncaught java.lang.IllegalStateException …` + stack + heap + last request | the whole point: a crash writes its own trace to the card, then flushes it, because the card copy is batched and a dying process has no time |
+| `session end: 142 requests, 3.4 MB sent, 2 failed, peak 6 connections, up 613s, heap 4.6 / 24 MB` | the fingerprint of a healthy session, for comparison |
+| `GET /api/thumb 200 1164B 71ms` | every request: what, how big, how long |
+| `  because: no preview: the clip has no thumbnail beside it on the card` | the *reason* under a failure, so a 404 does not need a trip to the source |
+| `  SLOW` after a request line | anything over 1.5 s, which is where "it feels stuck" starts |
+| `link: -73 dBm, 26 Mbps` | signal at the moment of joining: "it is slow" is usually a signal question |
+| `router failed: …` + frames | an exception in the request path, including `OutOfMemoryError`, which would otherwise kill a connection thread silently |
+
+**Reading it.** Bottom up, and in this order: was there a `CRASH`? is there a
+`session end` (a session without one died with the camera or the app)? are the
+`because:` lines pointing at one file or at everything? do the request times grow
+as the session goes on (a leak or a hot card) or are they flat (waiting for the
+phone)? The `SLOW` markers are the shortest path to "which endpoint hurts".
+
+**Time.** The Android subsystem's clock starts at zero when the camera boots, so
+line timestamps are *uptime*, not time of day: `00:42:07` means the camera had
+been on for 42 minutes. Only the `session start` line carries a real date, and it
+takes it from the card, whose clock belongs to the camera and does not lie. A log
+spanning several sessions can be ordered by those lines.
+
+**What is deliberately absent.** No request bodies, no file contents, no
+credentials, no Wi-Fi keys: the log says *which* path and *how big*, never what is
+in it. `PHOTOXFR/LOG.TXT` is rotated at 128 KB into `LOG1.TXT`, so a report can
+never be gigabytes.
+
 ## Known unknowns
 
 * **`DirectManager` getter names.** `setDirectEnabled`, `getConfigurations`,

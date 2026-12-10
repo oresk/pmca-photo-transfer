@@ -211,7 +211,8 @@ public final class Router {
             return Response.error(e.status, e.getMessage());
         }
         if (kind == null) {
-            return Response.error(404, "no preview");
+            return Response.error(400, "not a photo: " + f.getName()
+                    + " is neither jpg, arw, mp4 nor mts");
         }
 
         try {

@@ -14,6 +14,7 @@ import phototransfer.Router;
  *   GET /__dev/mode?value=...   hotspot | network | ask-mode | ask-exit
  *   GET /__dev/press?key=...    fn | centre | up | down | menu
  *   GET /__dev/debug?on=0|1     open/close the debug panel (toggle when unset)
+ *   GET /__dev/crash            throw on the UI thread, to test the crash handler
  *   GET /__dev/threads          every thread's stack, as text (when the panel
  *                               stops reacting, this is the only way in)
  */
@@ -50,6 +51,16 @@ final class DevKeys implements Router.Extra {
                 }
             });
             return Response.json("{\"debug\":\"" + (on == null ? "toggle" : on) + "\"}");
+        }
+        if (path.equals("/__dev/crash")) {
+            // the only way to test the crash handler without waiting for a real
+            // bug: throw on the UI thread, read the card log back afterwards
+            app.post(new Runnable() {
+                public void run() {
+                    throw new IllegalStateException("crash on request (/__dev/crash)");
+                }
+            });
+            return Response.json("{\"crash\":\"on its way\"}");
         }
         if (path.equals("/__dev/threads")) {
             // A frozen UI thread cannot log, and there is no root shell on this

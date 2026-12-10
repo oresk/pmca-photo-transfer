@@ -81,6 +81,10 @@ head -c4 "$tmp/t.jpg" | od -An -tx1 | grep -q 'ff d8 ff e1' \
 curl -s -o "$tmp/c.jpg" "$B/api/preview?p=PRIVATE/M4ROOT/CLIP/C0001.MP4"
 head -c2 "$tmp/c.jpg" | od -An -tx1 | grep -q 'ff d8' && ok "clip preview from THMBNL" || bad "clip preview missing"
 check "AVCHD clip has no preview" "$(code "$B/api/preview?p=PRIVATE/AVCHD/BDMV/STREAM/00002.MTS")" 404
+# the log is what a bug report is made of: a failure that does not say why is a
+# failure somebody has to reproduce to understand
+grep -q "because: no preview" "$log" && ok "a 404 says why in the log" || bad "no reason line for a 404"
+grep -q "first client: " "$log" && ok "the first client is identified" || bad "no first-client line"
 
 echo "== originals and ranges"
 check "full file"               "$(code "$B/api/file?p=DCIM/100MSDCF/DSC00101.JPG")" 200

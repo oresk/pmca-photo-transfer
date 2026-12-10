@@ -108,7 +108,8 @@ public final class Preview {
                 List<Candidate> all = candidates(tiff);
                 Candidate pick = "small".equals(size) ? smallest(all) : biggest(all);
                 if (pick == null) {
-                    throw HttpException.notFound("no preview");
+                    throw HttpException.notFound("no preview: no JPEG in this RAW"
+                            + " (IFD0 and its SubIFDs are empty)");
                 }
                 return new Preview(withOrientation(pick.data, orientation), null,
                         orientation, "image/jpeg");
@@ -120,7 +121,8 @@ public final class Preview {
         if ("mp4".equals(kind) || "mts".equals(kind)) {
             File thumb = clipThumbnail(f);
             if (thumb == null || !thumb.isFile()) {
-                throw HttpException.notFound("no preview");
+                throw HttpException.notFound("no preview: the clip has no thumbnail"
+                        + " beside it on the card");
             }
             byte[] bytes = Router.readAll(thumb, 4 * 1024 * 1024);
             return new Preview(bytes, null, 1, "image/jpeg");

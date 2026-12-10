@@ -102,6 +102,71 @@ public final class AppPlatform implements Platform {
      * thumbnails a second, so that was twenty of those per second on the card
      * that holds the photographs. Batched, it is two.
      */
+    /**
+     * Write everything queued right now, synchronously. Only for the moments when
+     * the process is about to stop existing: the card copy is batched with a
+     * 500 ms window, and a crash does not wait for it.
+     */
+    public void flushLog() {
+        StringBuilder batch = new StringBuilder(2048);
+        synchronized (pending) {
+            for (int i = 0; i < pending.size(); i++) {
+                batch.append(pending.get(i)).append('\n');
+            }
+            pending.clear();
+        }
+        append(batch.toString());
+    }
+
+    /**
+     * A file that exists only while the app is running. Finding it at start-up
+     * means the last session died instead of being left, which is the difference
+     * between "the camera was switched off" and "it crashed and I do not know
+     * when" when reading a log somebody sent you.
+     */
+    private static final String RUNNING = "RUNNING";
+
+    /**
+     * The camera's own clock, in milliseconds, taken from the card rather than
+     * from the Android subsystem -- which starts at zero every boot and would put
+     * every log line in 1970. The card's timestamps come from the camera, and do
+     * not lie. Zero when there is no card to ask.
+     */
+    public long cardClock() {
+        try {
+            File dir = new File(card, LOG_DIR);
+            long t = new File(dir, LOG_FILE).lastModified();
+            return t > 0 ? t : dir.lastModified();
+        } catch (Throwable e) {
+            return 0;
+        }
+    }
+
+    public boolean wasRunning() {
+        try {
+            return new File(new File(card, LOG_DIR), RUNNING).isFile();
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    public void setRunning(boolean running) {
+        try {
+            File dir = new File(card, LOG_DIR);
+            if (!dir.isDirectory() && !dir.mkdirs()) {
+                return;
+            }
+            File marker = new File(dir, RUNNING);
+            if (running) {
+                new java.io.FileWriter(marker).close();
+            } else {
+                marker.delete();
+            }
+        } catch (Throwable e) {
+            android.util.Log.w("phototransfer", "cannot update the RUNNING marker: " + e);
+        }
+    }
+
     private void writeLoop() {
         StringBuilder batch = new StringBuilder(4096);
         while (true) {
@@ -150,7 +215,10 @@ public final class AppPlatform implements Platform {
         FileOutputStream out = null;
         try {
             File f = new File(dir, LOG_FILE);
-            if (f.length() > 64 * 1024) {
+            // 128 KB is roughly 2 700 lines: a whole session, and still nothing
+            // on a 4 GB card. A bug report is useless if the interesting part
+            // rotated away a minute after it happened.
+            if (f.length() > 128 * 1024) {
                 File old = new File(dir, "LOG1.TXT");
                 old.delete();
                 f.renameTo(old);
