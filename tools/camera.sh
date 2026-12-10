@@ -188,6 +188,13 @@ cmd_deploy() {
     echo "device: $(adb_do shell dumpsys activity activities \
         | sed -n 's/.*mResumedActivity: HistoryRecord{[^ ]* \([^}]*\)}/\1/p')"
 
+    # Keep the camera's Wi-Fi (and therefore this adb link) alive when our app is
+    # pushed to the background by the next command -- otherwise the first thing
+    # deploy does is cut its own connection. Delete the marker afterwards for
+    # normal power behaviour (docs/camera.md).
+    adb_do shell "mkdir -p /mnt/sdcard/PHOTOTRANSFER && echo on > /mnt/sdcard/PHOTOTRANSFER/KEEPWIFI" \
+        >/dev/null 2>&1 || echo "warning: could not write PHOTOTRANSFER/KEEPWIFI" >&2
+
     # get our app out of the foreground the only way that is allowed
     adb_do shell am start -n "$tweak" >/dev/null 2>&1 || true
     sleep 2
