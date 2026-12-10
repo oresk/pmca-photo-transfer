@@ -589,6 +589,42 @@ busy, and `log()` is called on the UI thread for every keypress. Lines are queue
 and written by one daemon thread; logcat still gets each line immediately, which
 is what a crash investigation needs.
 
+## Logging, and what it costs the card
+
+On from the moment the app starts until it is left, and it goes to two places:
+
+| | |
+|---|---|
+| `PHOTOXFR/LOG.TXT` on the card | appended, rotated at 64 KB into `LOG1.TXT`, so at most ~128 KB ever sits there |
+| logcat | every line, immediately, in RAM — which is what a crash needs, since the card copy is batched |
+
+Both are written for every request (`GET /api/thumb 200 1164B 71ms`), every
+keypress, every mode change, each battery change, the card walk and the Wi-Fi
+scan results. `/api/log` serves the card copy, which is how a phone or a laptop
+reads the camera's mind without a cable.
+
+Measured over a day of hard use (installs, mode switches, a few hundred
+thumbnails): **871 lines, 42 KB, 48 bytes a line**. One RAW is 25 MB, so a whole
+day of logging is about one six-hundredth of one photograph.
+
+**Writes are batched for up to 500 ms**, or 64 lines, whichever comes first. Each
+line used to mean its own open/append/close through Sony's FUSE layer — a file
+open, a cluster write, a FAT update and a directory touch for sixty bytes — and a
+phone scrolling the grid asks for twenty thumbnails a second. That was twenty of
+those per second on the card holding the photographs; now it is at most two.
+
+Does that wear the card? Less than the photographs do. An SD card is not raw
+flash: its own controller runs a flash translation layer and wear-levels across
+the whole device, so appending to the same file offset does **not** rewrite the
+same physical cells — the mapping is invisible to the filesystem, and nothing in
+Android can pin a write to a physical block. What a repeated small append does
+cost is write amplification (a 48-byte line arrives as a cluster plus metadata),
+which is why the batching matters more for speed than for endurance. The honest
+conclusion: at this volume, logging is free; if it ever became gigabytes, the
+answer would be to log less, not to move it, because there is nowhere to move it
+to — the alternative is the camera's internal flash, which is smaller, has no
+filesystem we may write to, and is the one thing that cannot be replaced.
+
 ## Known unknowns
 
 * **`DirectManager` getter names.** `setDirectEnabled`, `getConfigurations`,

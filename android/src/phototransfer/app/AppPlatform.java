@@ -39,6 +39,9 @@ public final class AppPlatform implements Platform {
 
     private boolean logDirFailed;
     private static final int LOG_QUEUE = 400;
+    /** how long lines are coalesced before hitting the card, and how many is too many to wait for */
+    private static final long LOG_FLUSH_MS = 500;
+    private static final int LOG_BATCH = 64;
     private final java.util.ArrayList<String> pending = new java.util.ArrayList<String>();
     private Thread writer;
     private List<CardIndex.Item> cache;
@@ -91,9 +94,17 @@ public final class AppPlatform implements Platform {
         }
     }
 
+    /**
+     * Lines are coalesced for up to {@code LOG_FLUSH_MS} and written in one go.
+     * Every line used to mean its own open/append/close through Sony's FUSE layer,
+     * which costs a file open, a cluster write, a FAT update and a directory
+     * touch -- for sixty bytes. A phone scrolling the grid asks for twenty
+     * thumbnails a second, so that was twenty of those per second on the card
+     * that holds the photographs. Batched, it is two.
+     */
     private void writeLoop() {
+        StringBuilder batch = new StringBuilder(4096);
         while (true) {
-            String text;
             synchronized (pending) {
                 while (pending.isEmpty()) {
                     try {
@@ -102,9 +113,25 @@ public final class AppPlatform implements Platform {
                         return;
                     }
                 }
-                text = pending.remove(0);
+                long until = System.currentTimeMillis() + LOG_FLUSH_MS;
+                while (pending.size() < LOG_BATCH) {
+                    long left = until - System.currentTimeMillis();
+                    if (left <= 0) {
+                        break;
+                    }
+                    try {
+                        pending.wait(left);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                }
+                for (int i = 0; i < pending.size(); i++) {
+                    batch.append(pending.get(i)).append('\n');
+                }
+                pending.clear();
             }
-            append(text);
+            append(batch.toString());
+            batch.setLength(0);
         }
     }
 
@@ -129,7 +156,7 @@ public final class AppPlatform implements Platform {
                 f.renameTo(old);
             }
             out = new FileOutputStream(f, true);
-            out.write((text + "\n").getBytes("UTF-8"));
+            out.write(text.getBytes("UTF-8"));
         } catch (Exception e) {
             // a log that cannot be written never stops the app
         } finally {
