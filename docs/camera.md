@@ -123,6 +123,7 @@ only thing worth switching on.
 | **centre** | 23 | 232 | answer the mode question, retry a network search that found nothing, or choose in the network list |
 | **wheel** | 0 | **528 / 529** | show the other QR code |
 | **Fn** | 0 | 520 | ask to switch `hotspot ⇄ network` — centre confirms, Fn again cancels |
+| **MENU** (again) | 82 | 514 | cancel the "leave?" question |
 | four-way | 21 / 22 | 105 / 106 | show the other QR code |
 | **AEL** | 0 | **532** | show / hide the debug panel |
 | playback | 0 | 207 | swallowed (serving continues) |
@@ -227,8 +228,11 @@ document were taken.
 | **hotspot** (default) | Sony's Wi-Fi Direct group owner, as the camera's own smartphone features do it: `setDirectEnabled(true)` → `startGo(last configuration)` → SSID and key come out of the group-created broadcast, address always `192.168.122.1` | both |
 | **network** | no Direct at all: Wi-Fi station, joining whatever network the camera's `MENU → Wireless → Access Point Set.` already stores, then reporting the DHCP address it got | only **2 · OPEN** (there is no network to join) |
 
-`Fn` asks before it switches: the panel shows *"Change to NETWORK mode?"* with
-`centre  change        Fn  keep HOTSPOT`. Nothing moves until the centre key
+`Fn` asks before it switches: the panel shows *"Change to HOTSPOT MODE?"* with
+`centre  change        Fn  keep NETWORK MODE`, and leaving asks *"Leave Photo
+Transfer?"* with `centre  exit        MENU  stay` — the same key that asked the
+question cancels it, so a mis-press costs one more press of the same button.
+Nothing moves until the centre key
 answers, because a mis-press while shooting would otherwise take the camera off
 the network for a minute. In network mode a search that found nothing says so and
 adds *"— centre to try again"*, which re-runs the whole search without leaving

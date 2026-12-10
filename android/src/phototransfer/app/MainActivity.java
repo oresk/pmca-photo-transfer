@@ -334,10 +334,10 @@ public class MainActivity extends Activity
 
     /** Fn asks; it does not switch anything on its own. */
     private void askToSwitch() {
-        String target = stationMode ? "HOTSPOT" : "NETWORK";
-        String keep = stationMode ? "NETWORK" : "HOTSPOT";
+        String target = stationMode ? "HOTSPOT MODE" : "NETWORK MODE";
+        String keep = stationMode ? "NETWORK MODE" : "HOTSPOT MODE";
         asking = 1;
-        confirmTitle.setText("Change to " + target + " mode?");
+        confirmTitle.setText("Change to " + target + "?");
         confirmHint.setText("centre  change        Fn  keep " + keep);
         confirmView.setVisibility(android.view.View.VISIBLE);
         platform.log("key: fn asks about " + target + " mode");
@@ -347,7 +347,9 @@ public class MainActivity extends Activity
     private void askToLeave() {
         asking = 2;
         confirmTitle.setText("Leave Photo Transfer?");
-        confirmHint.setText("centre  exit        Fn  stay");
+        // the same key that asked the question answers it: no hunting for the
+        // other one when the press was a mistake
+        confirmHint.setText("centre  exit        MENU  stay");
         confirmView.setVisibility(android.view.View.VISIBLE);
         platform.log("key: menu asks about leaving");
     }

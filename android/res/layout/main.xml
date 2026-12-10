@@ -304,7 +304,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="centre  change        Fn  keep HOTSPOT"
+            android:text="centre  change        Fn  keep HOTSPOT MODE"
             android:textColor="#9a9a9a"
             android:textSize="18px" />
 
