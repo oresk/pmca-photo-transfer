@@ -15,3 +15,8 @@ CAMERA_BASE=http://192.168.122.1:8080
 # either side seeing the other's. A relative path is from the repo root.
 # Setting ANDROID_KEYSTORE in the environment overrides this line.
 # RELEASE_KEYSTORE=.keys/photo-transfer-release.keystore
+
+# Optional: the password for that key, for unattended builds. Plaintext in a
+# 600, gitignored file: convenient on your own laptop, wrong on a shared one.
+# Leave it out and build-apk.sh asks.
+# ANDROID_KEYSTORE_PASSWORD='...'

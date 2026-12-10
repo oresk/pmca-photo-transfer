@@ -62,6 +62,11 @@ something signed with the disposable key by accident. A path named explicitly in
 the environment or in `local.conf` is never created: a typo there would otherwise
 mint a new key, and a build signed with it can never replace an install.
 
+Add `ANDROID_KEYSTORE_PASSWORD=…` to the same file and builds are unattended.
+That is a plaintext password in a file that is only as safe as the account it
+belongs to (`600`, gitignored) — fine for one person's laptop, not something to
+copy into a shared machine. Leaving it out costs one prompt per build.
+
 `make-signing-key.sh` refuses to overwrite an existing keystore, refuses a
 password under 12 characters, writes the file `600`, keeps the password out of
 `ps`, and prints the certificate's SHA-256 digest for the release notes. Builds
