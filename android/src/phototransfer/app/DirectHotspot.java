@@ -36,6 +36,8 @@ final class DirectHotspot {
     private final Context context;
     private final Listener listener;
     private final AppPlatform platform;
+    private final WifiAgent agent;
+    private final android.os.Handler handler;
 
     private Object directManager;
     private WifiManager wifi;
@@ -53,22 +55,58 @@ final class DirectHotspot {
     private String EXTRA_STA;
     private int STATE_ENABLED = -1;
 
-    DirectHotspot(Context context, AppPlatform platform, Listener listener) {
+    DirectHotspot(Context context, AppPlatform platform, Listener listener, WifiAgent agent) {
         this.context = context;
         this.platform = platform;
         this.listener = listener;
+        this.agent = agent;
+        this.handler = agent.worker;
+    }
+
+    // the listener owns Views: always answer on the UI thread
+    private void tellReady(final String ssid, final String password) {
+        agent.ui(new Runnable() {
+            public void run() {
+                listener.onReady(ssid, password);
+            }
+        });
+    }
+
+    private void tellFailed(final String why) {
+        agent.ui(new Runnable() {
+            public void run() {
+                tellFailed(why);
+            }
+        });
+    }
+
+    private void tellStation(final boolean joined) {
+        agent.ui(new Runnable() {
+            public void run() {
+                listener.onStation(joined);
+            }
+        });
     }
 
     void start() {
         if (running) {
             return;
         }
+        handler.post(new Runnable() {
+            public void run() {
+                begin();
+            }
+        });
+    }
+
+    /** Runs on the Wi-Fi thread: Sony's DirectManager is asked nothing from the UI. */
+    private void begin() {
         try {
             Class<?> dm = Class.forName("com.sony.wifi.direct.DirectManager");
             Object serviceName = fieldValue(dm, null, "WIFI_DIRECT_SERVICE");
             directManager = context.getSystemService((String) serviceName);
             if (directManager == null) {
-                listener.onFailed("This camera has no Wi-Fi Direct service");
+                tellFailed("This camera has no Wi-Fi Direct service");
                 return;
             }
             ACTION_STATE = (String) fieldValue(dm, null, "DIRECT_STATE_CHANGED_ACTION");
@@ -82,7 +120,7 @@ final class DirectHotspot {
             Object enabled = fieldValue(dm, null, "DIRECT_STATE_ENABLED");
             STATE_ENABLED = enabled instanceof Integer ? ((Integer) enabled).intValue() : -1;
         } catch (Throwable e) {
-            listener.onFailed("Cannot reach Wi-Fi Direct: " + e);
+            tellFailed("Cannot reach Wi-Fi Direct: " + e);
             return;
         }
 
@@ -101,7 +139,7 @@ final class DirectHotspot {
             return;
         }
         // if the broadcast never comes (no Wi-Fi hardware, airplane mode), say so
-        new android.os.Handler().postDelayed(new Runnable() {
+        handler.postDelayed(new Runnable() {
             public void run() {
                 if (running && !ready) {
                     fail("Wi-Fi did not come up after 30 s — is Airplane Mode on?");
@@ -118,26 +156,25 @@ final class DirectHotspot {
         }
         running = false;
         ready = false;
-        try {
-            unregister();
-        } catch (Throwable e) {
-            // ignore
-        }
-        try {
-            if (directManager != null) {
-                directManager.getClass().getMethod("setDirectEnabled", boolean.class)
-                        .invoke(directManager, Boolean.FALSE);
+        handler.post(new Runnable() {
+            public void run() {
+                try {
+                    unregister();
+                } catch (Throwable e) {
+                    // ignore
+                }
+                try {
+                    if (directManager != null) {
+                        directManager.getClass().getMethod("setDirectEnabled", boolean.class)
+                                .invoke(directManager, Boolean.FALSE);
+                    }
+                } catch (Throwable e) {
+                    platform.log("setDirectEnabled(false) failed: " + e);
+                }
+                // the radio stays on: station mode needs it next, and this body
+                // will not let an app switch it back on once it is down
             }
-        } catch (Throwable e) {
-            platform.log("setDirectEnabled(false) failed: " + e);
-        }
-        try {
-            if (wifi != null) {
-                wifi.setWifiEnabled(false);
-            }
-        } catch (Throwable e) {
-            platform.log("turning Wi-Fi off failed: " + e);
-        }
+        });
     }
 
     // --- broadcasts ---------------------------------------------------------
@@ -157,9 +194,9 @@ final class DirectHotspot {
                 } else if (action.equals(ACTION_GROUP_FAIL)) {
                     fail("The camera refused to create the hotspot");
                 } else if (action.equals(ACTION_STA_ON)) {
-                    listener.onStation(true);
+                    tellStation(true);
                 } else if (action.equals(ACTION_STA_OFF)) {
-                    listener.onStation(false);
+                    tellStation(false);
                 }
             }
         };
@@ -169,7 +206,9 @@ final class DirectHotspot {
         filter.addAction(ACTION_GROUP_FAIL);
         filter.addAction(ACTION_STA_ON);
         filter.addAction(ACTION_STA_OFF);
-        context.registerReceiver(receiver, filter);
+        // delivered on the Wi-Fi thread, so startGroup()/groupCreated() do their
+        // reflection calls there and not on the thread drawing the panel
+        context.registerReceiver(receiver, filter, null, handler);
     }
 
     private void unregister() {
@@ -210,7 +249,7 @@ final class DirectHotspot {
                 return;
             }
             ready = true;
-            listener.onReady(ssid, password == null ? "" : password);
+            tellReady(ssid, password == null ? "" : password);
         } catch (Throwable e) {
             fail("Cannot read the hotspot name: " + e);
         }
@@ -219,7 +258,7 @@ final class DirectHotspot {
     private void fail(String why) {
         ready = false;
         platform.log("hotspot: " + why);
-        listener.onFailed(why);
+        tellFailed(why);
     }
 
     private Object call(Object target, String method) throws Exception {

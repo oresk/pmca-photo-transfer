@@ -44,7 +44,8 @@ final class StationWifi {
     private static final long TIMEOUT_MS = 25000;
 
     private final WifiManager wifi;
-    private final Handler handler = new Handler();
+    private final WifiAgent agent;
+    private final Handler handler;
     private final Listener listener;
     private final AppPlatform platform;
 
@@ -52,24 +53,63 @@ final class StationWifi {
     private boolean polling;
     private long joinedAt;
 
-    StationWifi(Context context, AppPlatform platform, Listener listener) {
+    StationWifi(Context context, AppPlatform platform, Listener listener, WifiAgent agent) {
         this.wifi = (WifiManager) context.getSystemService(Context.WIFI_SERVICE);
         this.platform = platform;
         this.listener = listener;
+        this.agent = agent;
+        // every Wi-Fi call runs here, never on the thread that owns the views
+        this.handler = agent.worker;
+    }
+
+    // The listener owns Views, so it is always called on the UI thread, whatever
+    // thread produced the answer.
+    private void tellFailed(final String why, final boolean retry) {
+        agent.ui(new Runnable() {
+            public void run() {
+                listener.onFailed(why, retry);
+            }
+        });
+    }
+
+    private void tellChoice(List<String> ssids) {
+        final List<String> copy = new ArrayList<String>(ssids);
+        agent.ui(new Runnable() {
+            public void run() {
+                listener.onChoice(copy);
+            }
+        });
+    }
+
+    private void tellJoined(final String ssid, final String ip) {
+        agent.ui(new Runnable() {
+            public void run() {
+                listener.onJoined(ssid, ip);
+            }
+        });
     }
 
     void start() {
         if (wifi == null) {
-            listener.onFailed("This camera has no Wi-Fi", false);
+            tellFailed("This camera has no Wi-Fi", false);
             return;
         }
         running = true;
+        handler.post(new Runnable() {
+            public void run() {
+                begin();
+            }
+        });
+    }
+
+    /** Runs on the Wi-Fi thread: the radio is not the UI's business. */
+    private void begin() {
         try {
             if (!wifi.isWifiEnabled()) {
                 wifi.setWifiEnabled(true);
             }
         } catch (Throwable e) {
-            listener.onFailed("Cannot turn Wi-Fi on: " + e, false);
+            tellFailed("Cannot turn Wi-Fi on: " + e, false);
             return;
         }
         // let the radio settle, then look at what is actually in the air.
@@ -82,6 +122,33 @@ final class StationWifi {
     }
 
     private int attempts;
+
+    /**
+     * Is the radio actually up? {@code setWifiEnabled(true)} can return with it
+     * still down on this body -- Sony's own Wi-Fi switch has the last word -- and
+     * then both scans and {@code getConfiguredNetworks()} come back empty. That
+     * looked exactly like "no networks saved", which is what the LCD said, and
+     * sent the user hunting for a setting that was already correct.
+     */
+    private int state() {
+        try {
+            return wifi.getWifiState();
+        } catch (Throwable e) {
+            return WifiManager.WIFI_STATE_UNKNOWN;
+        }
+    }
+
+    private boolean radioOn() {
+        return state() == WifiManager.WIFI_STATE_ENABLED;
+    }
+
+    private void radioOff() {
+        running = false;
+        platform.log("scan: radio still off (state " + state() + ", attempts " + attempts + ")");
+        tellFailed("Wi-Fi is off in the camera's own settings, so\n"
+                + "there is nothing to scan. Switch it on in OpenMemories\n"
+                + "Tweak or MENU \u2192 Wireless, then Fn again.", true);
+    }
 
     private void requestScan() {
         try {
@@ -100,6 +167,11 @@ final class StationWifi {
             if (attempts > 1) {
                 requestScan();
             }
+            // a few seconds is enough for a radio that is going to come up
+            if (!radioOn() && attempts >= 4) {
+                radioOff();
+                return;
+            }
             if (attempts > MAX_SCANS) {
                 platform.log("no scan results after " + MAX_SCANS + " tries: "
                         + "falling back to enabling every saved network");
@@ -113,17 +185,17 @@ final class StationWifi {
         }
     };
 
+    /**
+     * Stops looking. It deliberately leaves the radio alone: switching to the
+     * hotspot has to hand a working radio to Sony's DirectManager, and turning
+     * Wi-Fi off here meant the next mode started with it down -- where this body
+     * will not let an app bring it back up. The radio is switched off in one
+     * place only, when the app is left (MainActivity.onPause).
+     */
     void stop() {
         running = false;
         polling = false;
         handler.removeCallbacksAndMessages(null);
-        try {
-            if (wifi != null) {
-                wifi.setWifiEnabled(false);
-            }
-        } catch (Throwable e) {
-            platform.log("turning Wi-Fi off failed: " + e);
-        }
     }
 
     // --- choosing ------------------------------------------------------------
@@ -154,7 +226,7 @@ final class StationWifi {
             if (visible.isEmpty()) {
                 return false; // nothing scanned yet: try again
             }
-            listener.onFailed("The camera's saved Wi-Fi is not in the air ("
+            tellFailed("The camera's saved Wi-Fi is not in the air ("
                     + few(visible) + ")", true);
             return true;
         }
@@ -162,7 +234,7 @@ final class StationWifi {
             join(both.get(0));
             return true;
         }
-        listener.onChoice(both);
+        tellChoice(both);
         return true;
     }
 
@@ -198,8 +270,12 @@ final class StationWifi {
             platform.log("enableAll failed: " + e);
         }
         if (enabled == 0) {
-            listener.onFailed("The camera has no Wi-Fi saved yet. Add yours in\n"
-                    + "MENU \u2192 Wireless \u2192 Access Point Set.", false);
+            if (!radioOn()) {
+                radioOff();
+            } else {
+                tellFailed("The camera has no Wi-Fi saved yet. Add yours in\n"
+                        + "MENU \u2192 Wireless \u2192 Access Point Set.", false);
+            }
             return;
         }
         try {
@@ -221,7 +297,7 @@ final class StationWifi {
         }
         int netId = netIdOf(ssid);
         if (netId < 0) {
-            listener.onFailed("The camera has forgotten " + ssid
+            tellFailed("The camera has forgotten " + ssid
                     + ". Re-add it in MENU \u2192 Wireless \u2192 Access Point Set.", false);
             return;
         }
@@ -231,7 +307,7 @@ final class StationWifi {
             wifi.reconnect();
             platform.log("joining " + ssid + " (id " + netId + ") -> " + ok);
         } catch (Throwable e) {
-            listener.onFailed("Cannot join " + ssid + ": " + e, true);
+            tellFailed("Cannot join " + ssid + ": " + e, true);
             return;
         }
         joinedAt = System.currentTimeMillis();
@@ -263,12 +339,12 @@ final class StationWifi {
                 if (ssid == null || ssid.length() == 0 || "<unknown ssid>".equals(ssid)) {
                     ssid = "Wi-Fi";
                 }
-                listener.onJoined(ssid.replace("\"", ""), ip);
+                tellJoined(ssid.replace("\"", ""), ip);
                 return;
             }
             if (System.currentTimeMillis() - joinedAt > TIMEOUT_MS) {
                 polling = false;
-                listener.onFailed("Could not join " + ssid + ". Check the password in "
+                tellFailed("Could not join " + ssid + ". Check the password in "
                         + "MENU \u2192 Wireless \u2192 Access Point Set.", false);
                 return;
             }

@@ -69,6 +69,8 @@ public class MainActivity extends Activity
     private int choiceIndex;
 
     private AppPlatform platform;
+    /** every Wi-Fi call goes through this, never through the UI thread */
+    private WifiAgent wifiAgent;
     private Server server;
     private DirectHotspot hotspot;
     private StationWifi station;
@@ -115,6 +117,7 @@ public class MainActivity extends Activity
 
         platform = new AppPlatform(this);
         platform.setScreenOwner(this);
+        wifiAgent = new WifiAgent();
         // app-private, not on the card: the last mode, and the hotspot's name and
         // key so both codes can be drawn before the radio has even started
         prefs = getSharedPreferences("phototransfer", MODE_PRIVATE);
@@ -124,6 +127,15 @@ public class MainActivity extends Activity
     /** "http://10.0.0.5/" when we got port 80, "http://10.0.0.5:8080/" otherwise */
     private String urlFor(String host) {
         return "http://" + host + (port == 80 ? "" : ":" + port) + "/";
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (wifiAgent != null) {
+            wifiAgent.shutdown();
+            wifiAgent = null;
+        }
+        super.onDestroy();
     }
 
     @Override
@@ -148,10 +160,11 @@ public class MainActivity extends Activity
         super.onPause();
         ticker.removeCallbacks(tick);
         if (keepWifiForDev()) {
-            platform.log("pause: keeping Wi-Fi on for development (PHOTOTRANSFER/KEEPWIFI)");
+            platform.log("pause: keeping Wi-Fi on for development (PHOTOXFR/KEEPWIFI)");
         } else {
             platform.log("pause: stopping radio then server");
             stopRadio();
+            radioOff();
         }
         stopServer();
         setAutoPowerOff(true);
@@ -162,7 +175,7 @@ public class MainActivity extends Activity
      * Key handling is deliberately generous, because the scan codes differ
      * between bodies and we cannot look them up from here:
      *   MENU / trash / back   leave (restores Wi-Fi and auto-power-off, unless
-     *                         PHOTOTRANSFER/KEEPWIFI exists on the card)
+     *                         PHOTOXFR/KEEPWIFI exists on the card)
      *   Fn                    ask to switch hotspot <-> network (centre = yes,
      *                         Fn again = no)
      *   centre                answer that question, retry a network search that
@@ -334,10 +347,10 @@ public class MainActivity extends Activity
      * with a cable or after turning Wi-Fi back on from the camera's own menu.
      * A file on the card says "leave it on":
      *
-     *     adb shell "echo > /mnt/sdcard/PHOTOTRANSFER/KEEPWIFI"
-     *     adb shell "rm /mnt/sdcard/PHOTOTRANSFER/KEEPWIFI"     # back to normal
+     *     adb shell "echo > /mnt/sdcard/PHOTOXFR/KEEPWIFI"
+     *     adb shell "rm /mnt/sdcard/PHOTOXFR/KEEPWIFI"     # back to normal
      */
-    /** True while PHOTOTRANSFER/KEEPWIFI is on the card: the dev routes answer then. */
+    /** True while PHOTOXFR/KEEPWIFI is on the card: the dev routes answer then. */
     boolean devMode() {
         return keepWifiForDev();
     }
@@ -443,7 +456,7 @@ public class MainActivity extends Activity
     private boolean keepWifiForDev() {
         try {
             File card = platform.cardRoot();
-            return card != null && new File(new File(card, "PHOTOTRANSFER"), "KEEPWIFI").isFile();
+            return card != null && new File(new File(card, "PHOTOXFR"), "KEEPWIFI").isFile();
         } catch (Throwable e) {
             return false;
         }
@@ -471,7 +484,7 @@ public class MainActivity extends Activity
             status.setText("looking for a known Wi-Fi\u2026");
             qrLabel.setText("");
             layoutCodeBox();
-            station = new StationWifi(this, platform, this);
+            station = new StationWifi(this, platform, this, wifiAgent);
             station.start();
         } else {
             String ssid0 = prefs.getString("ssid", null);
@@ -488,9 +501,33 @@ public class MainActivity extends Activity
             } else {
                 status.setText("starting the camera's Wi-Fi\u2026");
             }
-            hotspot = new DirectHotspot(this, platform, this);
+            hotspot = new DirectHotspot(this, platform, this, wifiAgent);
             hotspot.start();
         }
+    }
+
+    /**
+     * The one place the radio is switched off. Switching modes must not do it:
+     * this body refuses to let an app turn Wi-Fi back on, so a mode switch that
+     * toggled it would leave the next mode with no radio at all.
+     */
+    private void radioOff() {
+        if (wifiAgent == null) {
+            return;
+        }
+        wifiAgent.worker.post(new Runnable() {
+            public void run() {
+                try {
+                    android.net.wifi.WifiManager w = (android.net.wifi.WifiManager)
+                            getSystemService(android.content.Context.WIFI_SERVICE);
+                    if (w != null) {
+                        w.setWifiEnabled(false);
+                    }
+                } catch (Throwable e) {
+                    platform.log("turning Wi-Fi off failed: " + e);
+                }
+            }
+        });
     }
 
     private void stopRadio() {
@@ -844,7 +881,7 @@ public class MainActivity extends Activity
             if (server != null && keepWifiForDev()) {
                 // how much has actually moved: useful while building, noise on
                 // a shooting day, so it only appears on a camera with the
-                // PHOTOTRANSFER/KEEPWIFI marker on its card
+                // PHOTOXFR/KEEPWIFI marker on its card
                 footer.setText(String.format("%s%d requests \u00b7 %s sent \u00b7 MENU exits",
                         battery, server.requests(), mb(server.bytesSent())));
             } else {

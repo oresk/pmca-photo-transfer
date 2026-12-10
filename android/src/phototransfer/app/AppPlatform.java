@@ -24,7 +24,11 @@ import phototransfer.Platform;
 /** The camera's half of the Platform: a real card, real assets, a real LCD. */
 public final class AppPlatform implements Platform {
 
-    private static final String LOG_DIR = "PHOTOTRANSFER";      // 8.3, the card's FUSE takes nothing longer
+    // DOS 8.3, because the card's FUSE layer rejects anything longer with
+    // ENOENT -- silently, from the app's point of view. "PHOTOTRANSFER" is 13
+    // characters and cost a debugging session: no log file, and the KEEPWIFI
+    // marker that deploy depends on could not be created either.
+    private static final String LOG_DIR = "PHOTOXFR";
     private static final String LOG_FILE = "LOG.TXT";
     private static final long FILES_TTL_MS = 30000;
 
@@ -32,6 +36,10 @@ public final class AppPlatform implements Platform {
     private final AssetManager assets;
     private final File card;
 
+    private boolean logDirFailed;
+    private static final int LOG_QUEUE = 400;
+    private final java.util.ArrayList<String> pending = new java.util.ArrayList<String>();
+    private Thread writer;
     private List<CardIndex.Item> cache;
     private long cacheAt;
 
@@ -54,11 +62,61 @@ public final class AppPlatform implements Platform {
         }
     }
 
-    public synchronized void log(String line) {
+    /**
+     * Logging never blocks its caller. The card is reached through Sony's FUSE
+     * layer, where a write can take tens of milliseconds or stall while the
+     * camera's storage service is busy -- and this is called from the UI thread
+     * on every keypress. So lines are queued and written by one daemon thread.
+     * logcat still gets every line immediately, which is what a crash needs.
+     */
+    public void log(String line) {
         String text = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date()) + "  " + line;
         android.util.Log.i("phototransfer", text);
+        synchronized (pending) {
+            if (pending.size() >= LOG_QUEUE) {
+                pending.remove(0);
+            }
+            pending.add(text);
+            if (writer == null) {
+                writer = new Thread(new Runnable() {
+                    public void run() {
+                        writeLoop();
+                    }
+                }, "log");
+                writer.setDaemon(true);
+                writer.start();
+            }
+            pending.notifyAll();
+        }
+    }
+
+    private void writeLoop() {
+        while (true) {
+            String text;
+            synchronized (pending) {
+                while (pending.isEmpty()) {
+                    try {
+                        pending.wait();
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                }
+                text = pending.remove(0);
+            }
+            append(text);
+        }
+    }
+
+    private void append(String text) {
         File dir = new File(card, LOG_DIR);
         if (!dir.isDirectory() && !dir.mkdirs()) {
+            // Not being able to write the log is worth one line in logcat: it is
+            // how a wrong directory name (8.3!) or a read-only card shows itself.
+            if (!logDirFailed) {
+                logDirFailed = true;
+                android.util.Log.w("phototransfer",
+                        "cannot create " + dir + " — card log and KEEPWIFI are dead");
+            }
             return;
         }
         FileOutputStream out = null;
@@ -85,7 +143,7 @@ public final class AppPlatform implements Platform {
     }
 
     /**
-     * The last {@code maxLines} lines of PHOTOTRANSFER/LOG.TXT. Read backwards from the
+     * The last {@code maxLines} lines of PHOTOXFR/LOG.TXT. Read backwards from the
      * end rather than loading the file: it is capped at 64 KB, but the camera
      * is not the place to be generous with memory.
      */
@@ -251,11 +309,11 @@ public final class AppPlatform implements Platform {
     public int assetCacheSeconds() {
         // A dev camera is redeployed constantly, and a 5-minute max-age hides
         // every change behind a cache that survived even a reload. The same
-        // PHOTOTRANSFER/KEEPWIFI marker that keeps the Wi-Fi up turns caching off, so
+        // PHOTOXFR/KEEPWIFI marker that keeps the Wi-Fi up turns caching off, so
         // what the browser shows is what was just installed.
         try {
             File card = cardRoot();
-            if (card != null && new File(new File(card, "PHOTOTRANSFER"), "KEEPWIFI").isFile()) {
+            if (card != null && new File(new File(card, "PHOTOXFR"), "KEEPWIFI").isFile()) {
                 return 0;
             }
         } catch (Throwable e) {

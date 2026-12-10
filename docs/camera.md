@@ -112,7 +112,7 @@ cleared.
 
 ### Keys — as measured on an ILCE-6000
 
-These are read off `PHOTOTRANSFER/LOG.TXT`, not from documentation: everything except
+These are read off `PHOTOXFR/LOG.TXT`, not from documentation: everything except
 the four-way, centre and MENU arrives with **keyCode 0**, so the scan code is the
 only thing worth switching on.
 
@@ -202,12 +202,12 @@ adds *"— centre to try again"*, which re-runs the whole search without leaving
 the app. The last key press (key code and scan code) is shown in the footer, so
 the mapping can be found on any body without guesswork.
 
-Logs go to `PHOTOTRANSFER/LOG.TXT` on the card (8.3 name, because the card's FUSE layer
+Logs go to `PHOTOXFR/LOG.TXT` on the card (8.3 name, because the card's FUSE layer
 takes nothing longer). It is readable over USB Mass Storage without any tools.
 
 ## What the camera actually said
 
-First session, real card, firmware 3.21 — from `PHOTOTRANSFER/LOG.TXT`:
+First session, real card, firmware 3.21 — from `PHOTOXFR/LOG.TXT`:
 
 ```
 listening on port 8080 (card /mnt/sdcard, 0 kB/s, 0 ms latency)
@@ -253,7 +253,7 @@ Run these in order; each one tells you which layer broke.
 
 | # | check | if it fails |
 |---|---|---|
-| 1 | app appears in `Application List` and opens without crashing | install again; check `PHOTOTRANSFER/LOG.TXT` exists |
+| 1 | app appears in `Application List` and opens without crashing | install again; check `PHOTOXFR/LOG.TXT` exists |
 | 2 | status line goes from *starting…* to *ready — join this network* | the Direct broadcast never arrived. `LOG.TXT` will say `hotspot: …`. Try `MENU → Wireless → Airplane Mode → Off`, and `Wi-Fi → Single connection` |
 | 3 | the LCD shows a network name and a password | `startGo` found no configuration, or `getPreSharedKey` returned null |
 | 4 | the QR code appears and the phone camera offers to join | compare with `/__dev/qr?ssid=…&pass=…` on the host, which is verified to decode |
@@ -385,11 +385,11 @@ moment you press MENU the camera disappears from the network and the next instal
 has no channel. Put a file on the card to keep it up:
 
 ```bash
-adb shell "echo on > /mnt/sdcard/PHOTOTRANSFER/KEEPWIFI"   # keep Wi-Fi on exit
-adb shell "rm /mnt/sdcard/PHOTOTRANSFER/KEEPWIFI"          # back to normal
+adb shell "echo on > /mnt/sdcard/PHOTOXFR/KEEPWIFI"   # keep Wi-Fi on exit
+adb shell "rm /mnt/sdcard/PHOTOXFR/KEEPWIFI"          # back to normal
 ```
 
-The log then says `pause: keeping Wi-Fi on for development (PHOTOTRANSFER/KEEPWIFI)`
+The log then says `pause: keeping Wi-Fi on for development (PHOTOXFR/KEEPWIFI)`
 instead of `pause: stopping radio then server`.
 
 #### A dev camera serves the page uncached
@@ -397,7 +397,7 @@ instead of `pause: stopping radio then server`.
 Assets normally carry `max-age=300`, which is right for a camera that will never
 change, and wrong for one that is redeployed every few minutes: a browser reload
 is *not* enough to pick up a new `app.js`, and you end up debugging a build you
-installed an hour ago. With `PHOTOTRANSFER/KEEPWIFI` present, `assetCacheSeconds()`
+installed an hour ago. With `PHOTOXFR/KEEPWIFI` present, `assetCacheSeconds()`
 returns 0 and the page is served `no-cache`, so a reload always shows what was
 just installed. Delete the marker and the 5-minute cache comes back.
 
@@ -415,9 +415,61 @@ tools/camera.sh deploy --no-install
 ```
 
 The subcommand starts OpenMemories Tweak (which pauses our app and, with
-`PHOTOTRANSFER/KEEPWIFI`, leaves the Wi-Fi up), installs, starts our app again, and saves
+`PHOTOXFR/KEEPWIFI`, leaves the Wi-Fi up), installs, starts our app again, and saves
 `/tmp/lcd.png` plus `/tmp/lcd-glass.png` — the same screenshot stretched 1.338x so
 it matches the 66 x 37 mm panel instead of the 4:3 framebuffer. Nothing to press.
+
+## The freeze, and what the radio will and will not do
+
+Two things learned the hard way on a real body, both of them about *where* a call
+is made.
+
+### An app cannot switch the camera's Wi-Fi on
+
+`WifiManager.setWifiEnabled(true)` returns without an exception and does nothing:
+seven seconds later `getWifiState()` is still `WIFI_STATE_DISABLED` (1), and the
+scan list and the saved-network list are both empty. Measured on fw 3.21:
+
+```
+00:07:29  known: (none)
+00:07:29  in the air: (none)
+00:07:33  scan: radio still off (state 1, attempts 4)
+```
+
+Only Sony's own setting brings it up — `MENU → Wireless`, or OpenMemories Tweak.
+So **network mode requires the camera's Wi-Fi to be switched on beforehand**, and
+the honest thing the app can do is say so on the LCD instead of reporting "no
+networks saved" (which is what it used to say, and it sends people hunting for a
+setting that is already correct).
+
+### Never switch the radio off to change mode
+
+Hotspot mode hands the radio to Sony's `DirectManager`; station mode asks the
+`WifiManager` for it. Both used to disable the radio when they stopped, and since
+an app cannot switch it back on, `Fn` from hotspot to network left the camera
+with no Wi-Fi at all — the panel said "looking for a known Wi-Fi…" forever and
+the only cure was Tweak. Switching modes now touches nothing but its own mode;
+exactly one place switches the radio off, and that is `onPause` when the app is
+left (and not even then if `PHOTOXFR/KEEPWIFI` is on the card).
+
+### A blocked binder call is a frozen panel
+
+Every `WifiManager` and `DirectManager` call is synchronous into a service that
+can stop answering while the radio is being switched. Made from the UI thread,
+one that never returns freezes the whole panel: the process is alive, its HTTP
+server still answers, and no key ever reaches the app again — the battery is the
+only way out. That happened once, and reproducing it cost a second look.
+
+So every Wi-Fi call now runs on one long-lived thread (`WifiAgent`), in
+submission order, and the results are posted back to the UI thread for the views.
+Ordering matters as much as isolation: "stop Direct, then start station" has to
+happen in that order, and one queue guarantees it.
+
+The card log is written the same way. `PHOTOXFR/LOG.TXT` goes through Sony's FUSE
+layer, where a write costs milliseconds or stalls while the storage service is
+busy, and `log()` is called on the UI thread for every keypress. Lines are queued
+and written by one daemon thread; logcat still gets each line immediately, which
+is what a crash investigation needs.
 
 ## Known unknowns
 
@@ -442,7 +494,7 @@ it matches the 66 x 37 mm panel instead of the 4:3 framebuffer. Nothing to press
 
 `MENU → Application → Application Management → Manage and Remove → Photo Transfer`.
 Nothing on the card is touched, and no camera setting is changed — this app only
-writes `PHOTOTRANSFER/LOG.TXT`.
+writes `PHOTOXFR/LOG.TXT`.
 
 ## Gotchas found on the real body
 
@@ -478,7 +530,7 @@ writes `PHOTOTRANSFER/LOG.TXT`.
   does it.)
 * **NFC** is Sony's own static tag on this generation; the app probes
   `NfcAdapter.getDefaultAdapter()` at start-up and writes the verdict to
-  `PHOTOTRANSFER/LOG.TXT` (`nfc: no adapter` / `adapter present, enabled=…`).
+  `PHOTOXFR/LOG.TXT` (`nfc: no adapter` / `adapter present, enabled=…`).
 
 ## Risks, honestly
 

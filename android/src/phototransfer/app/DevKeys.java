@@ -6,13 +6,15 @@ import phototransfer.Router;
 
 /**
  * Dev-only routes on the camera's own server, so the LCD can be driven from a
- * laptop while the app is on the panel. Only answers when PHOTOTRANSFER/KEEPWIFI exists
+ * laptop while the app is on the panel. Only answers when PHOTOXFR/KEEPWIFI exists
  * on the card — the same file that keeps the Wi-Fi up while developing — so a
  * camera that is being used to take pictures never exposes it.
  *
  *   GET /__dev/state            where the panel is right now
  *   GET /__dev/mode?value=...   hotspot | network | ask-mode | ask-exit
  *   GET /__dev/press?key=...    fn | centre | up | down | menu
+ *   GET /__dev/threads          every thread's stack, as text (when the panel
+ *                               stops reacting, this is the only way in)
  */
 final class DevKeys implements Router.Extra {
 
@@ -32,6 +34,27 @@ final class DevKeys implements Router.Extra {
         }
         if (path.equals("/__dev/wifi")) {
             return Response.json(app.devWifi());
+        }
+        if (path.equals("/__dev/threads")) {
+            // A frozen UI thread cannot log, and there is no root shell on this
+            // body to send SIGQUIT to, so the frozen process hands out its own
+            // stacks while its server threads are still able to answer.
+            StringBuilder out = new StringBuilder();
+            java.util.Map<Thread, StackTraceElement[]> all =
+                    Thread.getAllStackTraces();
+            for (java.util.Map.Entry<Thread, StackTraceElement[]> e : all.entrySet()) {
+                Thread t = e.getKey();
+                out.append('"').append(t.getName()).append('"')
+                        .append(t == app.getMainLooper().getThread() ? "  <-- UI" : "")
+                        .append(t.getState() == null ? "" : "  " + t.getState())
+                        .append('\n');
+                StackTraceElement[] frames = e.getValue();
+                for (int i = 0; i < frames.length; i++) {
+                    out.append("    at ").append(frames[i]).append('\n');
+                }
+                out.append('\n');
+            }
+            return Response.text("text/plain; charset=utf-8", out.toString());
         }
         if (path.equals("/__dev/mode")) {
             final String value = req.query("value");

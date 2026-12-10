@@ -110,7 +110,7 @@ cmd_mount() {
     echo "== mirroring into $HERE/cards/real (read-only, nothing is written back)"
     mkdir -p "$HERE/cards/real"
     rsync -a --info=progress2 \
-        --exclude 'AVF_INFO' --exclude 'PHOTOTRANSFER' \
+        --exclude 'AVF_INFO' --exclude 'PHOTOXFR' \
         --exclude 'RECIPLAB' --exclude 'RECIPES' --exclude 'PROFILES.TXT' \
         --exclude 'TWEAKLOG.TXT' \
         "$MOUNT"/ "$HERE/cards/real"/
@@ -138,7 +138,7 @@ cmd_log() {
     MOUNT=$(udisksctl mount -b "$DEV" -o ro | sed -n 's/.* at \(.*\)\.$/\1/p')
     [ -n "$MOUNT" ] || { echo "mount failed" >&2; exit 1; }
 
-    LOG="$MOUNT/PHOTOTRANSFER/LOG.TXT"
+    LOG="$MOUNT/PHOTOXFR/LOG.TXT"
     if [ -f "$LOG" ]; then
         echo "== $LOG"
         if [ "$lines" -eq 0 ]; then
@@ -147,12 +147,12 @@ cmd_log() {
             tail -n "$lines" "$LOG"
         fi
     else
-        echo "no PHOTOTRANSFER/LOG.TXT on the card — has the app been opened since it was installed?" >&2
+        echo "no PHOTOXFR/LOG.TXT on the card — has the app been opened since it was installed?" >&2
         ls "$MOUNT" >&2
     fi
     echo
     echo "== also on the card:"
-    for d in RECIPLAB PHOTOTRANSFER; do [ -d "$MOUNT/$d" ] && echo "   $d/"; done
+    for d in RECIPLAB PHOTOXFR; do [ -d "$MOUNT/$d" ] && echo "   $d/"; done
     udisksctl unmount -b "$DEV" >/dev/null
     echo
     echo "no cable?  http://<camera-address>:8080/api/log?lines=$lines"
@@ -166,7 +166,7 @@ cmd_log() {
 #     Sony launcher or the app itself is resumed - but starting *another* app is
 #     always allowed. So: start OpenMemories Tweak, install, start our app.
 #   * leaving the app turns the Wi-Fi off, which would cut this very link.
-#     PHOTOTRANSFER/KEEPWIFI on the card stops that.
+#     PHOTOXFR/KEEPWIFI on the card stops that.
 cmd_deploy() {
     need_host deploy
     local out=${OUT:-/tmp/lcd.png}
@@ -192,8 +192,8 @@ cmd_deploy() {
     # pushed to the background by the next command -- otherwise the first thing
     # deploy does is cut its own connection. Delete the marker afterwards for
     # normal power behaviour (docs/camera.md).
-    adb_do shell "mkdir -p /mnt/sdcard/PHOTOTRANSFER && echo on > /mnt/sdcard/PHOTOTRANSFER/KEEPWIFI" \
-        >/dev/null 2>&1 || echo "warning: could not write PHOTOTRANSFER/KEEPWIFI" >&2
+    adb_do shell "mkdir -p /mnt/sdcard/PHOTOXFR && echo on > /mnt/sdcard/PHOTOXFR/KEEPWIFI" \
+        >/dev/null 2>&1 || echo "warning: could not write PHOTOXFR/KEEPWIFI" >&2
 
     # get our app out of the foreground the only way that is allowed
     adb_do shell am start -n "$tweak" >/dev/null 2>&1 || true

@@ -75,7 +75,7 @@ file. Two consequences worth knowing:
 * on the hotspot, "whoever is on the network" is the phone that scanned the QR
   code; on a home Wi-Fi it is everyone on that Wi-Fi;
 * `/__dev/…` routes on the camera (drive the LCD from a laptop) only answer
-  while `PHOTOTRANSFER/KEEPWIFI` exists on the card, so a camera being used for
+  while `PHOTOXFR/KEEPWIFI` exists on the card, so a camera being used for
   pictures never exposes them.
 
 No Sony device keys, firmware images or signing material are in this repository.
@@ -129,7 +129,7 @@ BASE=http://192.168.122.1:8080 tools/measure-thumbs.sh 130 32
 `camera.sh deploy` exists because of two measured quirks: installing while the app
 is in the foreground froze the camera twice, and `am start` of our own app is
 refused while the Sony launcher or our app is resumed — but starting *another*
-app is always allowed. It also writes `PHOTOTRANSFER/KEEPWIFI` on the card, which
+app is always allowed. It also writes `PHOTOXFR/KEEPWIFI` on the card, which
 keeps the Wi-Fi up when the app exits so the adb link survives; delete that file
 for normal behaviour. With it present the app also answers `/__dev/state`,
 `/__dev/mode`, `/__dev/press` and `/__dev/status`, so LCD states can be driven and
@@ -182,7 +182,7 @@ GET /api/preview?p=…&size=small|mid|large
 GET /api/file?p=…                 the original, Accept-Ranges, attachment
 GET /api/exif?p=…                 the facts line under the photo
 GET /api/info                     model, firmware, card, count
-GET /api/log?lines=N              the same log that goes to PHOTOTRANSFER/LOG.TXT
+GET /api/log?lines=N              the same log that goes to PHOTOXFR/LOG.TXT
 GET /api/shot                     PNG of the camera's own screen (dev aid)
 ```
 

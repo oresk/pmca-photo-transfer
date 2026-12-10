@@ -58,7 +58,7 @@ right. It would be the wrong trade for a photojournalist dumping a card nightly.
 * PlayMemories apps must be built for **Android API 10**; debug and release
   certificates are both accepted; signing is **v1 only**.
 * The card is reached through Sony's FUSE layer at `/mnt/sdcard`, which accepts
-  **DOS 8.3 names only** (`RECIPLAB`, `PHOTOTRANSFER`, `LOG.TXT`).
+  **DOS 8.3 names only** (`RECIPLAB`, `PHOTOXFR`, `LOG.TXT`).
 * `Build.MODEL` is `ScalarA` on every body; the real name comes from
   `com.sony.scalar.sysutil.ScalarProperties` by reflection.
 * Stock key shortcuts are scan codes, not key codes (MENU 514, centre 232,

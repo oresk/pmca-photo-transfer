@@ -74,6 +74,21 @@ for tool in "$JAVA_HOME/bin/java" "$BT/aapt" "$BT/zipalign" "$BT/apksigner" "$BT
   fi
 done
 
+# The card's FUSE layer accepts DOS 8.3 names only, and it fails with ENOENT --
+# which from the app is indistinguishable from "the card is not there". A card
+# directory called PHOTOTRANSFER (13 characters) therefore shipped once: no log
+# file, and the KEEPWIFI marker the deploy script depends on could not exist.
+CARD_DIR=$(sed -n 's/.*LOG_DIR = "\([^"]*\)".*/\1/p' "$ROOT/android/src/phototransfer/app/AppPlatform.java")
+if [ -z "$CARD_DIR" ]; then
+  echo "could not read LOG_DIR from AppPlatform.java" >&2
+  exit 1
+fi
+if [ "${#CARD_DIR}" -gt 8 ] || ! printf '%s' "$CARD_DIR" | grep -q '^[A-Z0-9]\{1,8\}$'; then
+  echo "card directory \"$CARD_DIR\" is not a DOS 8.3 name." >&2
+  echo "The camera's FUSE layer will refuse it with ENOENT, silently." >&2
+  exit 1
+fi
+
 # The version is written down twice -- the manifest (what Android compares to
 # decide "is this an upgrade") and Router.VERSION (what /api/info and therefore
 # the page report). A release where they disagree ships an app that says 0.1.0
