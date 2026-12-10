@@ -260,13 +260,21 @@ cmd_deploy() {
         timeout 300 adb -s "$HOST" install -r "$HERE/dist/photo-transfer.apk" | tail -1
     fi
 
-    local tries=0
-    until adb_do shell am start -n "$app" >/dev/null 2>&1 || [ "$tries" -ge 2 ]; do
-        tries=$((tries + 1))
-        echo "   starting the app again (try $((tries + 1)))"
-        sleep 3
-    done
-    sleep 6
+    # `am start` of our own app is refused while the Sony launcher (or our app) is
+    # resumed, but starting *another* app is always allowed -- so bounce through
+    # Tweak when something else is in front. The refusal exits 0 and only prints a
+    # warning, so the check is the resumed activity afterwards, not the exit code.
+    if ! is_our_app "$(resumed_activity)"; then
+        adb_do shell am start -n "$tweak" >/dev/null 2>&1 || true
+        sleep 2
+    fi
+    adb_do shell am start -n "$app" >/dev/null 2>&1 || true
+    sleep 2
+    if ! is_our_app "$(resumed_activity)"; then
+        echo "warning: the app is installed but did not come to the front" >&2
+        echo "         (resumed: $(resumed_activity)); press it in the Application List" >&2
+    fi
+    sleep 5
 
     # the server needs a moment to bind its port; the shot is the point of the
     # exercise, so ask more than once before giving up
