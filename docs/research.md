@@ -46,8 +46,9 @@ up and use a cable. The Creators' App, which replaced it, does not support the
   with the system camera.
 * Android 9+ blocks cleartext HTTP for apps, but not for URLs a user types or
   taps — and the camera has no HTTPS to offer.
-* `navigator.share({files})` gives a real OS share sheet on both platforms, so
-  Instagram is one tap from the photo, not one export away from it.
+* `navigator.share({files})` would give a real OS share sheet on both platforms,
+  but it needs a secure context and the camera can only serve plain HTTP on a LAN,
+  so the page hides it and hands the file to the browser's own download instead.
 
 The cost: no background sync, no auto-import into the gallery, nothing while the
 tab is closed. For "I am at a café and want to post this one", that trade is

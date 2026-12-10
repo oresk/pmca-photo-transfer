@@ -380,20 +380,6 @@ if (wanted('toast')) {
   await shoot('13-toast');
 }
 
-// sharing on a secure origin (localhost counts), where the button exists
-if (wanted('share')) {
-  await theme('light');
-  // headless desktop Chrome has no Web Share API; a phone does. Stand one up so
-  // the screen shows what an actual phone renders.
-  const stub = await preload(`try { Object.defineProperty(navigator, 'share', { value: function () { return Promise.resolve(); }, configurable: true }); } catch (e) {}`);
-  await open();
-  await unpreload(stub);
-  await click('.tile');
-  await sleep(1900);
-  await is('the share button is offered', "document.getElementById('share') && !document.getElementById('share').hidden");
-  await shoot('14-viewer-share');
-}
-
 // and on a laptop
 if (wanted('desktop')) {
   await viewport(DESKTOP);

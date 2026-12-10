@@ -7,14 +7,12 @@
  *   - the grid only ever fetches 160x120 thumbnails (~1 KB each)
  *   - the viewer shows the thumbnail instantly as a blurred backdrop, then
  *     swaps in the 1616x1080 preview (~200 KB, inside the ARW) or the JPEG
- *   - "Original" is a plain link, so the browser owns the download
- *   - sharing uses the Web Share API with a real File, so Instagram / WhatsApp
- *     appear in the OS share sheet; long-press on the <img> works too because
- *     the <img> points at the preview URL, not at a blob
+ *   - "JPEG" and "RAW" are plain links, so the browser owns the download, and
+ *     long-press on the <img> works too because it points at the preview URL
  *
  * RAW+JPEG shooters take the same frame twice. Both files are on the card, so a
  * pair is shown as ONE tile ("RAW+JPG"): the JPEG is what gets viewed and
- * shared, the RAW is one extra button away.
+ * downloaded, the RAW is one extra button away.
  */
 (function () {
   'use strict';
@@ -42,7 +40,6 @@
     newSince: 0,
     view: -1,
     previewURL: '',
-    loadedBlob: null,
     loading: false
   };
 
@@ -64,10 +61,6 @@
       }
     }
   };
-
-  // https or localhost get the real share sheet; plain http on a LAN address
-  // does not, and pretending otherwise just downloads the file
-  var canShare = (typeof navigator.share === 'function') && window.isSecureContext !== false;
 
   state.grouped = store.get('phototransfer.grouped', '1') !== '0';
 
@@ -95,10 +88,7 @@
     vFacts: document.getElementById('v-facts'),
     exif: document.getElementById('v-exif'),
     origLabel: document.getElementById('orig-label'),
-    shareLabel: document.getElementById('share-label'),
-    shareHint: document.getElementById('share-hint'),
     rawLabel: document.getElementById('raw-label'),
-    share: document.getElementById('share'),
     orig: document.getElementById('orig'),
     raw: document.getElementById('raw'),
     close: document.getElementById('close'),
@@ -523,7 +513,6 @@
     var previousBackdrop = el.stage.style.backgroundImage;
 
     state.view = index;
-    state.loadedBlob = null;
     state.previewURL = previewURL(g.main);
     state.loading = true;
 
@@ -534,7 +523,6 @@
     el.exif.textContent = '';
     loadExif(g);
 
-    el.share.disabled = true;
     el.orig.href = fileURL(g.main);
     el.orig.setAttribute('download', baseName(g.main.p));
     // name the files rather than saying "original": one of them is a 9.5 MB
@@ -581,7 +569,6 @@
       el.stage.style.backgroundImage = 'url("' + thumbURL(g.main) + '")';
       state.loading = false;
       hudIndeterminate(false);
-      el.share.disabled = false;
     }
 
     function failed() {
@@ -684,71 +671,11 @@
     el.shot.removeAttribute('src');
     el.stage.style.backgroundImage = '';
     state.view = -1;
-    state.loadedBlob = null;
     document.body.style.overflow = '';
     if (!fromHistory) history.back();
   }
 
   // --- sharing -------------------------------------------------------------
-
-  function share() {
-    var g = current();
-    if (!g || state.loading) return;
-    var url = state.previewURL;
-    var name = baseName(g.main.p).replace(/\.[a-z0-9]+$/i, '') + '.jpg';
-
-    function withBlob(blob) {
-      var file;
-      try {
-        file = new File([blob], name, { type: 'image/jpeg' });
-      } catch (e) {
-        file = blob; // very old browsers: share the blob itself
-      }
-      if (canShare) {
-        try {
-          var p = navigator.share({ files: [file] });
-          if (p && p.catch) {
-            p.catch(function (err) {
-              // a real refusal (no share sheet, or the user dismissed it)
-              if (err && err.name !== 'AbortError') fallback(url, name);
-            });
-          }
-          return;
-        } catch (e) {
-          // fall through to a download
-        }
-      }
-      fallback(url, name);
-    }
-
-    if (state.loadedBlob) {
-      withBlob(state.loadedBlob);
-      return;
-    }
-    // second fetch of the same URL: the first one is already in the HTTP cache
-    fetch(url, { cache: 'force-cache' })
-      .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.blob();
-      })
-      .then(function (blob) {
-        state.loadedBlob = blob;
-        withBlob(blob);
-      })
-      .catch(function () {
-        fallback(url, name);
-      });
-  }
-
-  function fallback(url, name) {
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    toast('Saved. Share it from Downloads or Photos.');
-  }
 
   // --- wiring --------------------------------------------------------------
 
@@ -789,20 +716,6 @@
   el.close.addEventListener('click', function () { closeViewer(false); });
   el.prev.addEventListener('click', function () { step(-1); });
   el.next.addEventListener('click', function () { step(1); });
-  el.share.addEventListener('click', share);
-
-  if (!canShare) {
-    // the browser cannot put a file into the share sheet from a plain-http page
-    el.share.hidden = true;
-    el.shareHint.hidden = false;
-    // on the camera's own access point there is no internet at all: every byte
-    // the phone sends - including a photo handed to WhatsApp - goes to a camera
-    // that cannot forward it. Saying so is kinder than letting the send fail.
-    if (/^192\.168\.122\./.test(location.hostname)) {
-      el.shareHint.textContent =
-        'save it to your phone first: this Wi-Fi has no internet to share over';
-    }
-  }
 
   document.addEventListener('keydown', function (e) {
     if (state.view < 0) return;

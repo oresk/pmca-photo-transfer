@@ -1,6 +1,6 @@
 # Screens
 
-Every state of the page, captured against the simulator's synthetic card
+Every state of the page (fifteen of them now that the share button is gone), captured against the simulator's synthetic card
 (`cards/dev`) so the same set can be regenerated on any machine.
 
 ```bash
@@ -34,8 +34,8 @@ palette — 27 MB of screenshots become 1.8 MB — and is skipped when absent.
 |---|---|
 | ![dark](screens/07-viewer-dark.png) | ![light](screens/08-viewer-light.png) |
 | **07 · viewer, dark** — thumbnail as a blurred backdrop, then 1616×1080 | **08 · viewer, light** |
-| ![bare](screens/09-viewer-photo-only.png) | ![share](screens/14-viewer-share.png) |
-| **09 · photo on its own**, chrome hidden | **14 · the share sheet** — a real `File` handed to `navigator.share()` |
+| ![bare](screens/09-viewer-photo-only.png) | ![toast](screens/13-toast.png) |
+| **09 · photo on its own**, chrome hidden | **13 · a toast** over the grid |
 
 ## Waiting, and things that go wrong
 

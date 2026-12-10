@@ -319,10 +319,6 @@ html, body {
 .actions a.wide { flex: 1.1; font-size: 13px; }
 .actions { flex-wrap: nowrap; }
 
-.hintline {
-  color: var(--ink-dim); font-size: 11.5px; margin-top: 8px; text-align: center;
-}
-
 /* ---------- toast ---------- */
 #toast {
   position: fixed; left: 50%; bottom: calc(26px + var(--safe-b));

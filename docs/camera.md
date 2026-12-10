@@ -304,8 +304,8 @@ Run these in order; each one tells you which layer broke.
 | 3 | the LCD shows a network name and a password | `startGo` found no configuration, or `getPreSharedKey` returned null |
 | 4 | the QR code appears and the phone camera offers to join | compare with `/__dev/qr?ssid=…&pass=…` on the host, which is verified to decode |
 | 5 | the phone gets an IP on `192.168.122.1` and the page loads | `adb logcat -s phototransfer` (below); also try `curl` from a laptop joined to the same network |
-| 6 | the grid fills with thumbnails | if the page loads but the grid is empty, the card walk is the problem: `CARDWEB/LOG.TXT` plus the `count` in `/api/info` |
-| 7 | tapping a photo shows a preview, Share opens the share sheet | preview extraction on real Sony files — see below |
+| 6 | the grid fills with thumbnails | if the page loads but the grid is empty, the card walk is the problem: `PHOTOXFR/LOG.TXT` plus the `count` in `/api/info` |
+| 7 | tapping a photo shows a preview | preview extraction on real Sony files — see below |
 | 8 | *Original* downloads the RAW | `Range` handling; a 25 MB file should take ~25 s at the camera's speed |
 | 9 | the camera does not sleep mid-transfer | the `APO/NO` broadcast; if it sleeps, the intent action or the extra name is wrong on this body |
 | 9b | `Fn` / wheel switches to **network** mode and the camera joins the house Wi-Fi, showing its DHCP address | no stored network: set one with `MENU → Wireless → Access Point Set.` first. The log line `joined <ssid> as <ip> (gateway <gw>)` says what happened |
@@ -372,14 +372,14 @@ Two arrangements keep the phone online while it talks to the camera:
 For the second: turn on the phone's personal hotspot, then on the camera
 `MENU → Wireless → Access Point Set.` → add the phone's hotspot name and password,
 then `Fn` → choose **NETWORK**. The LCD then shows the address the hotspot handed
-out (typically `172.20.10.x`), and the phone can open it *and* share, because its
-own internet never left.
+out (typically `172.20.10.x`), and the phone can open it without giving up its
+own internet.
 
-What the page says about this: on a plain-http origin the Share button is hidden
-(the browser cannot put a file into the share sheet), and when the page notices it
-is being served from `192.168.122.x` - the camera's own access point - the hint
-becomes *"save it to your phone first — this Wi-Fi has no internet to share over"*
-instead of the generic *"hold the photo to share it from your phone"*.
+The page has no share button, and used to: `navigator.share()` needs a secure
+context, the camera serves plain HTTP on a LAN address, so the button was hidden
+on every phone that ever loaded it. What it had instead was a download link, which
+is what it has now — the browser saves the JPEG or the RAW and the phone's own
+photos app takes it from there.
 
 ### How many connections the server should hold
 
@@ -641,7 +641,7 @@ noticed.
 |---|---|
 | `photo-transfer 0.1.0 (1) on ILCE-6000 fw 3.21, camera up 107s, heap max 24 MB, card free 3551 MB` | which build, on what body, in how much room |
 | `session start at uptime 107s, camera clock 2026-12-10 16:10` | when, in the camera's own time — and whether the previous session ended (`the previous session did not exit cleanly` when it did not) |
-| `first client: 192.168.80.138 — Mozilla/5.0 (iPhone…)` | which browser asked first; "share does nothing" means something different on an iPhone |
+| `first client: 192.168.80.138 — Mozilla/5.0 (iPhone…)` | which browser asked first; "the grid is empty" means something different on an iPhone |
 | `CRASH: uncaught java.lang.IllegalStateException …` + stack + heap + last request | the whole point: a crash writes its own trace to the card, then flushes it, because the card copy is batched and a dying process has no time. Verified on the body: the whole stack reached the card before the process died |
 | `session end: 142 requests, 3.4 MB sent, 2 failed, peak 6 connections, up 613s, heap 4.6 / 24 MB` | the fingerprint of a healthy session, for comparison |
 | `GET /api/thumb 200 1164B 71ms` | every request: what, how big, how long — without the query string, so a browsing session does not write somebody's filenames to the card twenty times a second |
