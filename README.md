@@ -1,5 +1,7 @@
 # Photo Transfer
 
+[![ci](https://github.com/oresk/pmca-photo-transfer/actions/workflows/ci.yml/badge.svg)](https://github.com/oresk/pmca-photo-transfer/actions/workflows/ci.yml)
+
 Photos from a Sony camera, served over the camera's own Wi-Fi and viewed in a
 browser: the phone in your hand, or any computer on the same network. Nothing to
 install except the app on the camera.
