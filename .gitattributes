@@ -1,0 +1,16 @@
+# Text files are LF in the tree whatever the checkout's setting.
+* text=auto eol=lf
+
+# The scripts must stay executable and LF: CI runs them, and bash rejects CRLF.
+tools/*.sh text eol=lf
+tools/*.mjs text eol=lf
+tools/*.py text eol=lf
+
+# Artefacts, so diffs say "binary" instead of trying.
+*.png binary
+*.apk binary
+*.keystore binary
+
+# Generated files carry no merge value.
+out/** -diff
+dist/** -diff

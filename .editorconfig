@@ -1,0 +1,22 @@
+# The tree is deliberately plain: 4 spaces of Java, 2 of JavaScript, LF, UTF-8,
+# and no trailing whitespace. Editor defaults that disagree produce diffs full of
+# noise in a repository whose whole point is being readable in a diff.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{js,mjs,css,html,json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+# trailing spaces are a line break in Markdown
+trim_trailing_whitespace = false
+
+[tools/*.py]
+indent_size = 4

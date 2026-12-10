@@ -21,6 +21,9 @@ notes/
 # agent scratch space
 .pi/
 
+# my own list of things to do; lives here, never in the repository
+todo.md
+
 # editor / os
 .idea/
 .vscode/
