@@ -205,8 +205,9 @@ rather than assumed to be 3:2.
 
 ## Licence and provenance
 
-MIT for the code in this repo except `core/src/io/nayuki/`, which is Project
-Nayuki's QR encoder (MIT, vendored with its header). The Wi-Fi Direct broadcast
+MIT — see [LICENSE](LICENSE). The one exception is `core/src/io/nayuki/`, Project
+Nayuki's QR encoder (MIT, vendored with its header), noted in
+[THIRD-PARTY.md](THIRD-PARTY.md). The Wi-Fi Direct broadcast
 names and the auto-power-off intent come from
 [PMCADemo](https://github.com/ma1co/PMCADemo) and
 [Recipe Lab](https://github.com/voxivoid/recipe-lab-sony-pmca)'s documentation;
