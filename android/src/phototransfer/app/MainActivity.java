@@ -479,11 +479,21 @@ public class MainActivity extends Activity
      * in the first place -- adb, which OpenMemories Tweak enables.
      */
     boolean devMode() {
+        // Android's own ADB_ENABLED flag is not the signal on this body: Tweak
+        // starts adbd directly, so the setting stays 0 while adb works perfectly.
+        // Ask the daemon whether it is listening.
+        java.net.Socket probe = new java.net.Socket();
         try {
-            return android.provider.Settings.Secure.getInt(getContentResolver(),
-                    android.provider.Settings.Secure.ADB_ENABLED, 0) == 1;
+            probe.connect(new java.net.InetSocketAddress("127.0.0.1", 5555), 250);
+            return true;
         } catch (Throwable e) {
             return false;
+        } finally {
+            try {
+                probe.close();
+            } catch (java.io.IOException e) {
+                // nothing to do
+            }
         }
     }
 

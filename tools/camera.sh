@@ -7,6 +7,7 @@
 #   tools/camera.sh log [N]          print the last N lines of the app's log
 #   tools/camera.sh deploy [--no-install]
 #                                    install the APK, restart, save the LCD
+#   tools/camera.sh kill             stop the app (so an install cannot freeze it)
 #   tools/camera.sh reboot           reboot the camera (for a frozen panel)
 #
 # The camera's address is per-developer, so it is not in this file. Put it in
@@ -229,7 +230,8 @@ cmd_deploy() {
             echo "Installing over a running copy freezes the panel -- the system's" >&2
             echo "black \"starting\" window stays up and no key reaches the app." >&2
             echo >&2
-            echo "  tools/camera.sh reboot      # then run deploy again" >&2
+            echo "  tools/camera.sh kill        # then run deploy again (seconds)" >&2
+            echo "  tools/camera.sh reboot      # heavier: Tweak settings are lost" >&2
             echo "  tools/camera.sh deploy --force   # install anyway, then reboot" >&2
             exit 1
         fi
@@ -261,6 +263,34 @@ cmd_deploy() {
     fi
 }
 
+# Stop the app so the next install does not land on a running copy. adb cannot
+# kill another app's process on Android 2.3, but Tweak's telnet daemon gives a
+# root shell with no password, and that can. A reboot also works -- and costs a
+# trip into Tweak afterwards, because its settings do not survive one.
+cmd_kill() {
+    local pid
+    need_host kill
+    pid=$(app_pid)
+    if [ -z "$pid" ]; then
+        echo "phototransfer.app is not running"
+        return 0
+    fi
+    if ! timeout 5 bash -c "echo > /dev/tcp/${HOST%:*}/23" 2>/dev/null; then
+        echo "no root shell: Tweak's telnet daemon is not answering on ${HOST%:*}:23" >&2
+        echo "enable it in OpenMemories Tweak, or reboot and install what you have." >&2
+        return 1
+    fi
+    echo "killing phototransfer.app (pid $pid) through Tweak's root shell"
+    { sleep 2; printf 'android_console.sh\n'; sleep 3; printf 'kill -9 %s\n' "$pid"; sleep 2; } \
+        | timeout 25 nc -w 20 "${HOST%:*}" 23 >/dev/null 2>&1 || true
+    sleep 2
+    if [ -n "$(app_pid)" ]; then
+        echo "still running; a reboot is the fallback" >&2
+        return 1
+    fi
+    echo "stopped"
+}
+
 # A frozen panel -- black screen, no key answers, but adb and the page still up
 # -- is recoverable with a reboot of the camera's Android subsystem, which is
 # gentler than pulling the battery and loses nothing on the card.
@@ -286,6 +316,7 @@ cmd_reboot() {
 }
 
 case "${1:-}" in
+    kill)   shift; cmd_kill "$@" ;;
     reboot) shift; cmd_reboot "$@" ;;
     mount)  shift; cmd_mount "$@" ;;
     log)    shift; cmd_log "$@" ;;

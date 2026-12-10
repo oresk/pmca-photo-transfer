@@ -403,12 +403,17 @@ adb install -r dist/photo-transfer.apk
 adb logcat -s phototransfer
 ```
 
-Its settings are **permanent**: Tweak writes them into `Backup.bin`, the camera
-restores that at boot, and the app can be removed afterwards without losing them.
-Measured after a reboot, with Tweak not running: the camera came back on the same
-access point by itself and both daemons were listening (port 5555 `device` in
-`adb devices`, port 23 open). A factory reset or a firmware update may clear some
-of them, and only those need redoing.
+Its settings **do not survive a reboot** on this body, whatever the README's
+"permanent" suggests: after a reboot Wi-Fi, telnet and ADB all come back disabled,
+the camera is off the network, and Tweak has to be opened once to switch them on
+again. (An earlier version of this document claimed the opposite from a single
+measurement — but that measurement followed a reboot the script had reported as
+failed, so the daemons it saw were the ones still running from before. Checked
+again after a reboot somebody actually watched: everything off.)
+
+So: every reboot costs one trip to Tweak. That is the reason the install path is
+build → kill → install instead of build → reboot → install, with the kill going
+through Tweak's own root shell on port 23 (see `tools/camera.sh kill`).
 
 That turns a two-minute USB install cycle into a few seconds — but not for the
 first install, and not for changes to the Wi-Fi Direct code itself.
