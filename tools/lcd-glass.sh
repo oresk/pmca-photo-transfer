@@ -4,11 +4,12 @@
 #   tools/lcd-glass.sh docs/screens/lcd-hotspot.png
 #   tools/lcd-glass.sh shot.png out.png
 #
-# The panel is a 640x480 framebuffer in a 66x38 mm window, so its pixels are
-# 0.103 mm wide and 0.079 mm tall. A capture shown at 4:3 therefore lies about the
-# camera the same way a photo of a wide-screen film on a 4:3 television would: the
-# picture is right, the shape is not. This rescales x only, which is what the glass
-# does, and writes `<name>-glass.png` unless told otherwise.
+# The panel is a 3.0" 16:9 LCD (Sony: "3.0 wide type TFT") showing a 640x480
+# framebuffer, so its pixels are 4/3 as wide as they are tall. A capture left at
+# 4:3 therefore lies about the camera the way a 4:3 photograph of a 16:9 film
+# would: the content is right, the shape is not. This rescales x only — by exactly
+# the ratio between the two aspects, no measurement involved — and writes
+# `<name>-glass.png` unless told otherwise.
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
@@ -19,11 +20,11 @@ fi
 IN=$1
 OUT=${2:-${IN%.png}-glass.png}
 
-# the measurement, in one place: the app derives the same factor from these
-MM_W=${LCD_MM_W:-66}
-MM_H=${LCD_MM_H:-38}
+# 16:9 glass, 4:3 framebuffer: the width follows from the height alone
+PANEL_ASPECT_W=${LCD_ASPECT_W:-16}
+PANEL_ASPECT_H=${LCD_ASPECT_H:-9}
 HEIGHT=$(identify -format '%h' "$IN")
-WIDTH=$(awk -v h="$HEIGHT" -v w="$MM_W" -v g="$MM_H" 'BEGIN { printf "%d", h * w / g }')
+WIDTH=$(awk -v h="$HEIGHT" -v w="$PANEL_ASPECT_W" -v g="$PANEL_ASPECT_H" 'BEGIN { printf "%d", h * w / g }')
 
 convert "$IN" -resize "${WIDTH}x${HEIGHT}!" -dither FloydSteinberg -colors 256 -depth 8 "PNG8:$OUT"
 identify -format '%f  %wx%h  %b\n' "$OUT"

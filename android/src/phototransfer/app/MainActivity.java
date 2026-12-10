@@ -864,20 +864,20 @@ public class MainActivity extends Activity
     }
 
     /**
-     * The glass: 66 x 38 mm measured across the visible area, driven by a
-     * 640 x 480 framebuffer. The pixels are therefore not square — one is
-     * 0.1031 mm wide and 0.0792 mm tall — which is why a square QR drawn square
-     * in pixels would reach the eye as a 4:3 rectangle, and a circle as an
-     * ellipse lying on its side. Everything that has to *look* square on this
-     * panel is drawn taller than it is wide by this factor.
+     * Sony's specification for this body: a 3.0" *wide* TFT LCD, 921 600 dots —
+     * "wide" being their word for 16:9 — driven by a 640 x 480 framebuffer, which
+     * is 4:3. So the pixels are not square: one is (16/9)/(4/3) = 4/3 as wide as
+     * it is tall. A square QR drawn square in pixels therefore reaches the eye as
+     * a 4:3 rectangle, and a circle as an ellipse lying on its side.
      *
-     * Change the measurement here, not the factor: the two numbers are what a
-     * ruler gives you, and the factor follows from them.
+     * Hence: everything that has to *look* square on this panel is drawn taller
+     * than it is wide by 4/3, and screenshots are stretched by the same factor.
+     * Both come from the ratio, not from a measurement — a ruler across the glass
+     * gives 66 x 37 mm, and 16:9 at 3.0" is 66.4 x 37.4 mm, which is as close as
+     * a ruler gets. The ratio is exact; the measurement is not.
      */
-    private static final float PANEL_MM_W = 66f;
-    private static final float PANEL_MM_H = 38f;
-    private static final float GLASS_STRETCH =
-            (PANEL_MM_W / 640f) / (PANEL_MM_H / 480f);
+    private static final float PANEL_ASPECT = 16f / 9f;
+    private static final float GLASS_STRETCH = PANEL_ASPECT / (640f / 480f);
 
     private int tries;
 

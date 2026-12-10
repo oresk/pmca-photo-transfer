@@ -469,8 +469,24 @@ tools/camera.sh deploy --no-install
 The subcommand starts OpenMemories Tweak (which pauses our app and, with
 installs, starts our app again, and saves
 `/tmp/lcd.png` plus `/tmp/lcd-glass.png` — the same screenshot stretched to the
-shape of the panel (66 x 38 mm, so 833x480 from a 640x480 framebuffer) instead of
-the 4:3 the framebuffer claims. Nothing to press.
+shape of the panel, 853x480 from a 640x480 framebuffer. Nothing to press.
+
+## The panel is 16:9 showing a 4:3 framebuffer
+
+Sony's specification for this body: *3.0" wide type TFT LCD, 921 600 dots*. "Wide"
+is their word for 16:9, and 921 600 dots is 640 x 480 x 3 — a 4:3 framebuffer. So
+each pixel is 4/3 as wide as it is tall, and the ratio is exact where a ruler is
+not: 16:9 at a 3.0" diagonal is 66.4 x 37.4 mm, and measuring the glass by hand
+gives 66 x 37 mm.
+
+Two things follow, both derived from `(16/9)/(4/3)` rather than from a measurement:
+
+* anything that has to *look* square is drawn taller than it is wide by 4/3. The QR
+  plate measures 315 x 419 in the framebuffer (0.752) and 419 x 419 on the glass
+  (1.000), which is the check that the compensation is right;
+* screenshots are stretched by the same factor — `tools/lcd-glass.sh`, 640x480 to
+  853x480 — because a 4:3 capture of a 16:9 panel misrepresents the camera the way
+  a 4:3 photograph of a 16:9 film would.
 
 ## The freeze, and what the radio will and will not do
 

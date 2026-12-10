@@ -170,9 +170,24 @@ cmd_log() {
 # treats as the end of the script. It made app_pid() fail silently on any camera
 # with more than a pipe buffer of processes.
 app_pid() {
-    timeout 20 adb -s "$HOST" shell ps 2>/dev/null \
-        | tr -d '\r' \
+    local listing
+    listing=$(timeout 20 adb -s "$HOST" shell ps 2>/dev/null | tr -d '\r' || true)
+    printf '%s\n' "$listing" \
         | awk '$NF ~ /^phototransfer[.]app$/ && !seen {print $2; seen = 1}'
+}
+
+# Everything below assumes adb answers. When it does not -- the daemon is off in
+# Tweak, the camera is rebooting, the address changed -- say so once, in words,
+# instead of dying inside a pipeline and printing nothing at all.
+need_adb() {
+    timeout 10 adb connect "$HOST" >/dev/null 2>&1 || true
+    if ! timeout 10 adb devices 2>/dev/null | tr -d '\r' | awk -v h="$HOST" \
+            '$1 == h && $2 == "device" { found = 1 } END { exit found ? 0 : 1 }'; then
+        echo "adb is not answering on $HOST." >&2
+        echo "is adb enabled in OpenMemories Tweak, and the camera on the network?" >&2
+        echo "  adb connect $HOST && adb devices" >&2
+        exit 1
+    fi
 }
 
 resumed_activity() {
@@ -200,6 +215,7 @@ is_our_app() {
 #     which is the camera's own setting (Tweak's "Enable Wifi" is permanent).
 cmd_deploy() {
     need_host deploy
+    need_adb
     local out=${OUT:-/tmp/lcd.png}
     local tweak="com.github.ma1co.openmemories.tweak/.MainActivity"
     local app="phototransfer.app/.MainActivity"
@@ -275,6 +291,7 @@ cmd_deploy() {
 cmd_kill() {
     local pid
     need_host kill
+    need_adb
     pid=$(app_pid)
     if [ -z "$pid" ]; then
         echo "phototransfer.app is not running"
