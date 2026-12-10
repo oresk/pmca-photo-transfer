@@ -95,14 +95,6 @@ public final class AppPlatform implements Platform {
     }
 
     /**
-     * Lines are coalesced for up to {@code LOG_FLUSH_MS} and written in one go.
-     * Every line used to mean its own open/append/close through Sony's FUSE layer,
-     * which costs a file open, a cluster write, a FAT update and a directory
-     * touch -- for sixty bytes. A phone scrolling the grid asks for twenty
-     * thumbnails a second, so that was twenty of those per second on the card
-     * that holds the photographs. Batched, it is two.
-     */
-    /**
      * Write everything queued right now, synchronously. Only for the moments when
      * the process is about to stop existing: the card copy is batched with a
      * 500 ms window, and a crash does not wait for it.
@@ -167,6 +159,14 @@ public final class AppPlatform implements Platform {
         }
     }
 
+    /**
+     * Lines are coalesced for up to {@code LOG_FLUSH_MS} and written in one go.
+     * Every line used to mean its own open/append/close through Sony's FUSE layer,
+     * which costs a file open, a cluster write, a FAT update and a directory
+     * touch -- for sixty bytes. A phone scrolling the grid asks for twenty
+     * thumbnails a second, so that was twenty of those per second on the card
+     * that holds the photographs. Batched, it is two.
+     */
     private void writeLoop() {
         StringBuilder batch = new StringBuilder(4096);
         while (true) {
@@ -200,7 +200,7 @@ public final class AppPlatform implements Platform {
         }
     }
 
-    private void append(String text) {
+    private synchronized void append(String text) {
         File dir = new File(card, LOG_DIR);
         if (!dir.isDirectory() && !dir.mkdirs()) {
             // Not being able to write the log is worth one line in logcat: it is

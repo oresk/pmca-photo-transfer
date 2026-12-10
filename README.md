@@ -183,6 +183,7 @@ GET /api/file?p=…                 the original, Accept-Ranges, attachment
 GET /api/exif?p=…                 the facts line under the photo
 GET /api/info                     model, firmware, card, count
 GET /api/log?lines=N              the same log that goes to PHOTOXFR/LOG.TXT
+GET /api/log/client?m=…           the page reporting its own JavaScript errors
 GET /api/shot                     PNG of the camera's own screen (dev aid)
 ```
 

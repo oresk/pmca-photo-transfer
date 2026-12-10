@@ -649,6 +649,7 @@ noticed.
 | `  SLOW` after a request line | anything over 1.5 s, which is where "it feels stuck" starts |
 | `link: -73 dBm, 26 Mbps` | signal at the moment of joining: "it is slow" is usually a signal question |
 | `router failed: …` + frames | an exception in the request path, including `OutOfMemoryError`, which would otherwise kill a connection thread silently |
+| `client: error: TypeError: … (app.js:412)` | a JavaScript fault reported by the page itself, else invisible: every request is a 200 and the grid is simply empty |
 
 **Reading it.** Bottom up, and in this order: was there a `CRASH`? is there a
 `session end` (a session without one died with the camera or the app)? are the

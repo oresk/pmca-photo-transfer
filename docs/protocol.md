@@ -129,6 +129,17 @@ the phone never downloads 25 MB to show "1/80 s · f/5.6 · ISO 320":
 
 Every field is optional; anything the file does not carry is simply absent.
 
+## `GET /api/log/client?m=<text>`
+
+The page reporting on itself: `window.onerror` sends a browser-side fault here, and
+it appears in the log as `client: error: TypeError: … (app.js:412)`. Without it a
+JavaScript error on a stranger's phone is invisible from the camera — every
+request is a 200 and the grid is simply empty.
+
+Bounded at twenty lines per session, truncated to 300 characters, newlines
+flattened. Past that: `429 enough client reports for this session`. It appends a
+log line and nothing else; the card still has no write path.
+
 ## `GET /api/log?lines=<n>`
 
 The last `n` lines (default 200, max 2000) of the same log that is appended to

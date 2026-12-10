@@ -85,6 +85,11 @@ check "AVCHD clip has no preview" "$(code "$B/api/preview?p=PRIVATE/AVCHD/BDMV/S
 # failure somebody has to reproduce to understand
 grep -q "because: no preview" "$log" && ok "a 404 says why in the log" || bad "no reason line for a 404"
 grep -q "first client: " "$log" && ok "the first client is identified" || bad "no first-client line"
+# a JavaScript error on somebody's phone is invisible from the camera unless the
+# page can tell on itself
+check "the page can report a fault" "$(code "$B/api/client-log?m=boom")" 200
+grep -q "client: boom" "$log" && ok "a client fault reaches the log" || bad "client fault not logged"
+check "an empty client fault is refused" "$(code "$B/api/client-log")" 400
 
 echo "== originals and ranges"
 check "full file"               "$(code "$B/api/file?p=DCIM/100MSDCF/DSC00101.JPG")" 200

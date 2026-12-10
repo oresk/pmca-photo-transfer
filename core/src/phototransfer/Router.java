@@ -20,6 +20,10 @@ public final class Router {
     public static final int PROTOCOL = 1;
 
     private final Platform platform;
+
+    /** how many lines a page may add to the log per session */
+    private static final int CLIENT_LINES_MAX = 20;
+    private int clientLines;
     private final Extra extra;
     private final Storage storage;
     private int serverPort = 8080;
@@ -135,6 +139,27 @@ public final class Router {
                 return Response.error(501, "this platform cannot draw its own screen");
             }
             return Response.ok("image/png", png).header("Cache-Control", "no-store");
+        }
+        if (path.startsWith("/api/client-log")) {
+            // The page tells on itself: a JavaScript error in a browser on
+            // somebody else's phone is otherwise invisible from the camera, and
+            // "the grid is empty" is the most common report there is. Bounded on
+            // purpose -- a few lines a session, short ones, so this cannot be
+            // used to fill the card from a browser tab left open.
+            String message = req.query("m");
+            if (message == null || message.length() == 0) {
+                return Response.error(400, "no message");
+            }
+            if (clientLines >= CLIENT_LINES_MAX) {
+                return Response.error(429, "enough client reports for this session");
+            }
+            clientLines++;
+            String clean = message.replace('\n', ' ').replace('\r', ' ');
+            if (clean.length() > 300) {
+                clean = clean.substring(0, 300) + "\u2026";
+            }
+            platform.log("client: " + clean);
+            return Response.text("text/plain", "logged\n").header("Cache-Control", "no-store");
         }
         if (path.equals("/api/log")) {
             int lines = (int) req.queryLong("lines", 200);

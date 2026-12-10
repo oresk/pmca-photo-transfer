@@ -98,7 +98,6 @@ public class MainActivity extends Activity
     private String shownPayload;
     private Bitmap shownBitmap;
     private String pageUrl = "http://" + HOTSPOT_IP + ":" + 8080 + "/";
-    private String lastKey = "";
     /** which of the two codes is on screen: 0 = join the Wi-Fi, 1 = open the page */
     private int qrIndex;
     private String wifiPayload;
@@ -297,8 +296,9 @@ public class MainActivity extends Activity
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         int scan = event.getScanCode();
-        lastKey = "key " + keyCode + " scan " + scan;
-        platform.log("key: " + lastKey);
+        // every press, with both numbers: this is how the key table in
+        // docs/camera.md was built and how the next body will be mapped
+        platform.log("key: key " + keyCode + " scan " + scan);
 
         if (picker.getVisibility() == android.view.View.VISIBLE && handlePickerKey(keyCode, scan)) {
             return true;
@@ -639,6 +639,9 @@ public class MainActivity extends Activity
      * what the app was costing by the end.
      */
     private void logSessionEnd() {
+        // even a session whose server never came up ended cleanly: leaving the
+        // RUNNING marker behind would make the next start report a crash
+        platform.setRunning(false);
         if (server == null) {
             return;
         }
@@ -646,7 +649,6 @@ public class MainActivity extends Activity
                 + mb(server.bytesSent()) + " sent, " + server.failures() + " failed, peak "
                 + server.peakConnections() + " connections, up "
                 + (server.uptime() / 1000) + "s, heap " + heap());
-        platform.setRunning(false);
     }
 
     private void stopRadio() {

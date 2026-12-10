@@ -105,6 +105,30 @@
     toast: document.getElementById('toast')
   };
 
+  // --- telling the camera about itself --------------------------------------
+
+  /**
+   * A JavaScript error is completely invisible from the camera: the user sees a
+   * blank grid and the log says every request was a 200. These few lines put the
+   * browser's own complaint where a bug report can reach it -- an <img> rather
+   * than fetch, so it works in the old browsers this thing is aimed at, and
+   * bounded by the server, which accepts a handful per session.
+   */
+  function report(what) {
+    try {
+      var text = String(what).slice(0, 300);
+      new Image().src = '/api/client-log?m=' + encodeURIComponent(text);
+    } catch (e) {
+      // reporting a failure must not cause one
+    }
+  }
+
+  window.onerror = function (message, source, line) {
+    report('error: ' + message + ' (' + (source || '?').replace(/^.*\//, '') +
+           ':' + line + ')');
+    return false;
+  };
+
   // --- small helpers -------------------------------------------------------
 
   function lastSeen() {
