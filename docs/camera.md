@@ -208,20 +208,22 @@ anything. The debug panel's key is deliberately not advertised there; a camera
 panel is not a place for a shortcut nobody asked for.
 
 `AEL` toggles the spare half of the LCD — the gap under the address — which shows
-what the app is doing:
+what the app is doing. Two columns rather than padded spaces, because a
+proportional font turns `REQUESTS   x` into a ragged column:
 
 ```
-DEBUG
-REQUESTS   142  ·  3.4 MB sent      everything served since the server started
-ACTIVE     2 of 12                  requests being served right now
-LAST       GET /api/thumb 200 8ms   the newest answer, and how long it took
-CARD       262 files  ·  364 ms     the last card walk (FUSE is what is slow)
-UPTIME     00:42:07
-PORT       8080  ·  fw 3.21
+DEBUG · 8080 · fw 3.21        port and firmware never change, so they ride the heading
+REQUESTS   142 · 3.4 MB sent  everything served since the app started
+ACTIVE     2 of 12            requests being served right now
+LAST       /api/thumb 8ms     the newest answer, and how long it took
+CARD       262 files · 364 ms the last card walk (the FUSE layer is what is slow)
+SERVER UP  00:42:07           this app's server, not the camera: it resets on relaunch
+HEAP       4.6 / 24 MB        Dalvik used of max
 ```
 
 `LAST` is the line to read when the page feels stuck: it says whether the phone is
-still asking for anything, and what the camera answered. In hotspot mode the
+still asking for anything, and what the camera answered. It drops the method and a
+`200` because neither ever changes and both cost characters at 20 px. In hotspot mode the
 status line above says *"a device joined the Wi-Fi"* when a phone connects, which
 is the only place a client's arrival is announced.
 

@@ -56,8 +56,9 @@ public class MainActivity extends Activity
     private TextView dbgActive;
     private TextView dbgLast;
     private TextView dbgCard;
+    private TextView dbgHeap;
+    private TextView dbgTitle;
     private TextView dbgUptime;
-    private TextView dbgPort;
     private boolean debugOn;
     /** what PHOTOXFR/MODE.TXT said when the app started, so it is only rewritten when it changes */
     private String cardMode;
@@ -120,8 +121,9 @@ public class MainActivity extends Activity
         dbgActive = (TextView) findViewById(R.id.dbg_active);
         dbgLast = (TextView) findViewById(R.id.dbg_last);
         dbgCard = (TextView) findViewById(R.id.dbg_card);
+        dbgHeap = (TextView) findViewById(R.id.dbg_heap);
+        dbgTitle = (TextView) findViewById(R.id.dbg_title);
         dbgUptime = (TextView) findViewById(R.id.dbg_uptime);
-        dbgPort = (TextView) findViewById(R.id.dbg_port);
         qr = (ImageView) findViewById(R.id.qr);
         qrLabel = (TextView) findViewById(R.id.qr_label);
         confirmView = findViewById(R.id.confirm);
@@ -956,37 +958,68 @@ public class MainActivity extends Activity
         if (!debugOn) {
             return;
         }
+        dbgHeap.setText(heap());
+        // the port and firmware do not deserve a row of their own: they never
+        // change while the app runs, and the URL above the code already shows
+        // the port
+        dbgTitle.setText(server == null
+                ? "DEBUG"
+                : "DEBUG  \u00b7  " + port + "  \u00b7  fw " + platform.firmware());
         if (server == null) {
-            dbgRequests.setText("REQUESTS   \u2014");
-            dbgActive.setText("ACTIVE     \u2014");
-            dbgLast.setText("LAST       \u2014");
-            dbgCard.setText("CARD       \u2014");
-            dbgUptime.setText("UPTIME     \u2014");
-            dbgPort.setText("PORT       \u2014");
+            dbgRequests.setText("\u2014");
+            dbgActive.setText("\u2014");
+            dbgLast.setText("\u2014");
+            dbgCard.setText("\u2014");
+            dbgUptime.setText("\u2014");
             return;
         }
         long sent = server.bytesSent();
         String size = sent < 1024 * 1024
                 ? (sent / 1024) + " kB"
                 : (sent / 1024 / 1024) + " MB";
-        dbgRequests.setText("REQUESTS   " + server.requests() + "  \u00b7  " + size + " sent");
+        dbgRequests.setText(server.requests() + "  \u00b7  " + size + " sent");
         // "active" is requests being served right now: one response per
         // connection, so it is also how many of the slots are busy
-        dbgActive.setText("ACTIVE     " + server.activeConnections()
-                + " of " + platform.maxConnections());
+        dbgActive.setText(server.activeConnections() + " of " + platform.maxConnections());
         // the single most useful line when the page feels stuck: is the phone
         // asking for anything, and what did the camera answer
-        dbgLast.setText("LAST       " + server.lastRequest()
-                + (server.lastStatus() == 0 ? "" : " " + server.lastStatus()
-                + " " + server.lastMilliseconds() + "ms"));
+        // "GET /api/thumb 200 8ms" does not fit at this size, and the method and a
+        // 200 are the parts that never change: the path is the fact, the status
+        // only matters when it is not OK
+        String last = server.lastRequest();
+        int space = last.indexOf(' ');
+        String path = space < 0 ? last : last.substring(space + 1);
+        int status = server.lastStatus();
+        dbgLast.setText(path
+                + (status == 200 || status == 0 ? "" : " " + status)
+                + " " + server.lastMilliseconds() + "ms");
         dbgCard.setText(platform.lastWalkFiles() < 0
-                ? "CARD       not read yet"
-                : "CARD       " + platform.lastWalkFiles() + " files  \u00b7  "
-                  + platform.lastWalkMs() + " ms");
+                ? "not read yet"
+                : platform.lastWalkFiles() + " files  \u00b7  " + platform.lastWalkMs() + " ms");
         long up = server.uptime() / 1000;
-        dbgUptime.setText(String.format("UPTIME     %02d:%02d:%02d",
+        // the server's life, not the camera's: it starts when this app does
+        dbgUptime.setText(String.format("%02d:%02d:%02d",
                 up / 3600, (up / 60) % 60, up % 60));
-        dbgPort.setText("PORT       " + port + "  \u00b7  fw " + platform.firmware());
+    }
+
+    /**
+     * Dalvik heap in megabytes, used of max. On a 2.3 device with a few hundred
+     * MB of RAM this is the number that explains a slow page or an app that gets
+     * killed in the background, and it costs nothing to read.
+     */
+    private static String heap() {
+        try {
+            Runtime r = Runtime.getRuntime();
+            long used = r.totalMemory() - r.freeMemory();
+            long max = r.maxMemory();
+            if (max <= 0) {
+                return (used / (1024 * 1024)) + " MB used";
+            }
+            return String.format(java.util.Locale.US, "%.1f / %d MB",
+                    used / (1024.0 * 1024.0), max / (1024 * 1024));
+        } catch (Throwable e) {
+            return "\u2014";
+        }
     }
 
     /**

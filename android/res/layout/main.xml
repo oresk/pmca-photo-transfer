@@ -79,11 +79,16 @@
                  actually doing, in the one place on this LCD that was empty.
                  Monospace and quiet, because it is for the person debugging, and
                  it must not compete with the address above it -->
+            <!-- the panel's spare room, filled on demand: what the camera is
+                 actually doing, in the one place on this LCD that was empty.
+                 Two columns rather than padded text: a label of fixed width and
+                 a value beside it line up whatever font the body ends up with,
+                 which "REQUESTS   x" with spaces in a proportional font does not -->
             <LinearLayout
                 android:id="@+id/dbg"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10px"
+                android:layout_marginTop="2px"
                 android:orientation="vertical"
                 android:visibility="gone">
 
@@ -93,76 +98,170 @@
                     android:layout_height="wrap_content"
                     android:text="DEBUG"
                     android:textColor="#6e6e6e"
-                    android:textSize="15px" />
+                    android:textSize="17px" />
 
-                <TextView
-                    android:id="@+id/dbg_requests"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3px"
-                    android:singleLine="true"
-                    android:text="REQUESTS   0"
-                    android:textColor="#b9b9b9"
-                    android:textSize="15px"
-                    android:typeface="monospace" />
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/dbg_active"
+                    <TextView
+                        android:layout_width="120px"
+                        android:layout_height="wrap_content"
+                        android:text="REQUESTS"
+                        android:textColor="#6e6e6e"
+                        android:textSize="17px"
+                        android:typeface="monospace" />
+
+                    <TextView
+                        android:id="@+id/dbg_requests"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="0"
+                        android:textColor="#c8c8c8"
+                        android:textSize="20px"
+                        android:typeface="monospace" />
+
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="0px"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:text="ACTIVE     0 of 12"
-                    android:textColor="#b9b9b9"
-                    android:textSize="15px"
-                    android:typeface="monospace" />
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/dbg_last"
+                    <TextView
+                        android:layout_width="120px"
+                        android:layout_height="wrap_content"
+                        android:text="ACTIVE"
+                        android:textColor="#6e6e6e"
+                        android:textSize="17px"
+                        android:typeface="monospace" />
+
+                    <TextView
+                        android:id="@+id/dbg_active"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="0 of 12"
+                        android:textColor="#c8c8c8"
+                        android:textSize="20px"
+                        android:typeface="monospace" />
+
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="0px"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:text="LAST       -"
-                    android:textColor="#b9b9b9"
-                    android:textSize="15px"
-                    android:typeface="monospace" />
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/dbg_card"
+                    <TextView
+                        android:layout_width="120px"
+                        android:layout_height="wrap_content"
+                        android:text="LAST"
+                        android:textColor="#6e6e6e"
+                        android:textSize="17px"
+                        android:typeface="monospace" />
+
+                    <TextView
+                        android:id="@+id/dbg_last"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="\u2014"
+                        android:textColor="#c8c8c8"
+                        android:textSize="20px"
+                        android:typeface="monospace" />
+
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="0px"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:text="CARD       -"
-                    android:textColor="#b9b9b9"
-                    android:textSize="15px"
-                    android:typeface="monospace" />
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/dbg_uptime"
+                    <TextView
+                        android:layout_width="120px"
+                        android:layout_height="wrap_content"
+                        android:text="CARD"
+                        android:textColor="#6e6e6e"
+                        android:textSize="17px"
+                        android:typeface="monospace" />
+
+                    <TextView
+                        android:id="@+id/dbg_card"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="\u2014"
+                        android:textColor="#c8c8c8"
+                        android:textSize="20px"
+                        android:typeface="monospace" />
+
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="0px"
-                    android:singleLine="true"
-                    android:text="UPTIME     00:00"
-                    android:textColor="#b9b9b9"
-                    android:textSize="15px"
-                    android:typeface="monospace" />
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/dbg_port"
+                    <TextView
+                        android:layout_width="120px"
+                        android:layout_height="wrap_content"
+                        android:text="SERVER UP"
+                        android:textColor="#6e6e6e"
+                        android:textSize="17px"
+                        android:typeface="monospace" />
+
+                    <TextView
+                        android:id="@+id/dbg_uptime"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="00:00:00"
+                        android:textColor="#c8c8c8"
+                        android:textSize="20px"
+                        android:typeface="monospace" />
+
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="0px"
-                    android:singleLine="true"
-                    android:text="PORT       8080"
-                    android:textColor="#b9b9b9"
-                    android:textSize="15px"
-                    android:typeface="monospace" />
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="120px"
+                        android:layout_height="wrap_content"
+                        android:text="HEAP"
+                        android:textColor="#6e6e6e"
+                        android:textSize="17px"
+                        android:typeface="monospace" />
+
+                    <TextView
+                        android:id="@+id/dbg_heap"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:text="\u2014"
+                        android:textColor="#c8c8c8"
+                        android:textSize="20px"
+                        android:typeface="monospace" />
+
+                </LinearLayout>
+
 
             </LinearLayout>
 
