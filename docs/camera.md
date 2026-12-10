@@ -83,6 +83,9 @@ Signer #1 certificate SHA-256 digest: 0d4bfc84…
 Only v1 (JAR) signing is enabled, deliberately: the camera's Android 2.3.7 does
 not know v2 or v3 signatures, and would reject an APK that carries only those.
 
+The whole publish sequence — version bump, checks, signed tag, what to attach —
+is in [release.md](release.md).
+
 If the key is lost, nothing is broken — nothing is encrypted with it — but the
 next build is a *different* app as far as Android is concerned:
 

@@ -103,6 +103,7 @@ Then open <http://localhost:8080/> (desktop or phone-on-LAN), or copy the
 | the page's own logic | `node --test tools/test-web.mjs` — the pure half of `web/`, no browser |
 | the APK | `tools/build-apk.sh` → `dist/photo-transfer.apk` (80 KB, v1-signed, minSdk 10) |
 | a release key | `tools/make-signing-key.sh` once, then `ANDROID_KEYSTORE=… tools/build-apk.sh` — see [docs/camera.md](docs/camera.md#signing-and-releasing) |
+| publishing | [docs/release.md](docs/release.md) — version, checks, signed tag, APK + digests |
 
 Restarting the server is only needed after **Java** changes; `web/` is served
 with `no-cache`, so editing the UI is a browser reload.
