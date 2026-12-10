@@ -1,8 +1,23 @@
 # build output
 out/
 dist/
+
 # generated cards (they contain padded 25 MB "RAWs"; regenerate with tools/make-fake-card.py)
 cards/
+
+# this machine's camera addresses (copy tools/local.conf.example)
+tools/local.conf
+
+# signing keys — never commit one
+*.keystore
+*.jks
+
+# private work notes: research in progress, not part of the project
+notes/
+
+# agent scratch space
+.pi/
+
 # editor / os
 .idea/
 .vscode/

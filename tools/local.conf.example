@@ -1,0 +1,11 @@
+# Copy to tools/local.conf (which is gitignored) and put in your own camera's
+# addresses. Nothing here is a secret — every camera has its own LAN address,
+# so the repository must not ship one.
+
+# adb over Wi-Fi on the camera, for `tools/camera.sh deploy`.
+# In hotspot mode the camera is always the Wi-Fi Direct group owner at
+# 192.168.122.1; on a home network read the address off the camera's LCD.
+CAMERA_HOST=192.168.122.1:5555
+
+# The page as the camera serves it, for `tools/measure-thumbs.sh`.
+CAMERA_BASE=http://192.168.122.1:8080
