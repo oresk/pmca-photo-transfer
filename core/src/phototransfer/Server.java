@@ -162,6 +162,11 @@ public final class Server implements Runnable {
         }
     }
 
+    /** a request target, short enough to sit on a log line */
+    private static String shorten(String s) {
+        return s.length() <= 120 ? s : s.substring(0, 120) + "\u2026";
+    }
+
     /** the first frames of a throwable, for a log somebody else will read */
     static String trace(Throwable e) {
         StringBuilder out = new StringBuilder();
@@ -191,6 +196,7 @@ public final class Server implements Runnable {
             int status = 500;
             long sent = 0;
             Response res = null;
+            String where = null;
             try {
                 socket.setSoTimeout(15000);
                 socket.setTcpNoDelay(true);
@@ -212,6 +218,11 @@ public final class Server implements Runnable {
                 }
                 req.localAddress = socket.getLocalAddress().getHostAddress();
                 what = req.method + " " + req.path;
+                // kept apart from `what` on purpose: successful requests are
+                // logged without their query string, so a browsing session does
+                // not write somebody's filenames to the card 20 times a second.
+                // A failure is the one case where the file is the point.
+                where = req.target;
                 // (res is filled by the router below; the finally block logs why)
                 if (greeted.compareAndSet(false, true)) {
                     // once per session: which browser and which device is asking,
@@ -263,7 +274,8 @@ public final class Server implements Runnable {
                     platform.log("preconnect: client left without a request (" + ms + "ms)");
                 } else {
                     platform.log(what + " " + status + " " + sent + "B " + ms + "ms"
-                            + (ms > 1500 ? "  SLOW" : ""));
+                            + (ms > 1500 ? "  SLOW" : "")
+                            + (status >= 400 && where != null ? "  for " + shorten(where) : ""));
                     if (status >= 400 && res != null && res.note != null) {
                         platform.log("  because: " + res.note);
                     }

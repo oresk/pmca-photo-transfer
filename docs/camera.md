@@ -644,7 +644,8 @@ noticed.
 | `first client: 192.168.80.138 — Mozilla/5.0 (iPhone…)` | which browser asked first; "share does nothing" means something different on an iPhone |
 | `CRASH: uncaught java.lang.IllegalStateException …` + stack + heap + last request | the whole point: a crash writes its own trace to the card, then flushes it, because the card copy is batched and a dying process has no time |
 | `session end: 142 requests, 3.4 MB sent, 2 failed, peak 6 connections, up 613s, heap 4.6 / 24 MB` | the fingerprint of a healthy session, for comparison |
-| `GET /api/thumb 200 1164B 71ms` | every request: what, how big, how long |
+| `GET /api/thumb 200 1164B 71ms` | every request: what, how big, how long — without the query string, so a browsing session does not write somebody's filenames to the card twenty times a second |
+| `GET /api/preview 404 71B 4ms  for /api/preview?p=PRIVATE/AVCHD/…` | a *failure* names the file, because that is the one case where the filename is the thing you need |
 | `  because: no preview: the clip has no thumbnail beside it on the card` | the *reason* under a failure, so a 404 does not need a trip to the source |
 | `  SLOW` after a request line | anything over 1.5 s, which is where "it feels stuck" starts |
 | `link: -73 dBm, 26 Mbps` | signal at the moment of joining: "it is slow" is usually a signal question |
