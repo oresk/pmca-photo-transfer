@@ -6,14 +6,18 @@ install except the app on the camera.
 
 <table>
 <tr>
-<td><img src="docs/screens/01-grid-dark.png" width="190" alt="the page on a phone"></td>
-<td><img src="docs/screens/15-desktop-grid.png" width="330" alt="the same page on a laptop"></td>
-<td><img src="docs/screens/lcd-hotspot-glass.png" width="290" alt="the camera's panel"></td>
+<td><img src="docs/screens/01-grid-dark.png" width="320" alt="the page on a phone"></td>
+<td><img src="docs/screens/lcd-hotspot-glass.png" width="480" alt="the camera's panel in hotspot mode"></td>
 </tr>
 <tr>
 <td><sub>the page on a phone</sub></td>
-<td><sub>the same page on a laptop</sub></td>
-<td><sub>the camera's panel, hotspot mode</sub></td>
+<td><sub>the camera's panel: the network to join, and its code</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/screens/15-desktop-grid.png" width="820" alt="the same page on a laptop"></td>
+</tr>
+<tr>
+<td colspan="2"><sub>the same page on a laptop</sub></td>
 </tr>
 </table>
 
