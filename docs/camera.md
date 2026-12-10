@@ -452,6 +452,20 @@ the only cure was Tweak. Switching modes now touches nothing but its own mode;
 exactly one place switches the radio off, and that is `onPause` when the app is
 left (and not even then if `PHOTOXFR/KEEPWIFI` is on the card).
 
+Verified on the body, hotspot to network with no manual Wi-Fi step:
+
+```
+00:09:32  mode: switched to network
+00:09:33  known: wifi
+00:09:33  in the air: wifi, Purplery, Speedport-272018, …
+00:09:33  known and visible: wifi(-69)
+00:09:33  joining wifi (id 0) -> true
+00:09:42  joined wifi as 192.168.80.165 (gateway 192.168.80.1)
+```
+
+The radio was up the instant station mode asked for it, and `/__dev/state`
+answered 8 ms later — the UI thread was never inside a Wi-Fi call.
+
 ### A blocked binder call is a frozen panel
 
 Every `WifiManager` and `DirectManager` call is synchronous into a service that
